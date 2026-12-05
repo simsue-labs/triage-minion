@@ -116,6 +116,17 @@ docs/
   FINDINGS_RAW.md
 ```
 
+## Tests
+
+Eleven offline tests cover the parts that do not need a model: schema aliases and
+severity normalisation, JSON extraction from a prefixed reply, gap-filling from
+labels, PR filtering in the GitHub parser, idempotency, and the session-id rule.
+
+```bash
+python -m unittest discover -s tests        # 11 tests, no network, no key
+openminion doctor --check-turn              # one real model turn through your provider
+```
+
 ## Notes
 
 - The demo runs used Groq's free tier, which is tokens-per-minute limited; a

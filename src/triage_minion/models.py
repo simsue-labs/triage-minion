@@ -93,15 +93,29 @@ def _normalize_severity(value: str) -> str:
 
 def _normalize_category(value: str, labels: list[str]) -> str:
     text = str(value).strip().lower()
-    for known in ("bug", "feature", "docs", "question", "chore"):
-        if known in text:
-            return known
+    mapped = _category_word(text)
+    if mapped:
+        return mapped
     for label in labels:
-        low = str(label).lower()
-        for known in ("bug", "feature", "enhancement", "docs", "documentation", "question"):
-            if known in low:
-                return {"enhancement": "feature", "documentation": "docs"}.get(known, known)
+        mapped = _category_word(str(label).lower())
+        if mapped:
+            return mapped
     return "chore" if text in {"task", "refactor", "maintenance"} else "unknown"
+
+
+def _category_word(text: str) -> str | None:
+    for word, category in (
+        ("bug", "bug"),
+        ("error", "bug"),
+        ("feature", "feature"),
+        ("enhancement", "feature"),
+        ("doc", "docs"),
+        ("question", "question"),
+        ("chore", "chore"),
+    ):
+        if word in text:
+            return category
+    return None
 
 
 class DuplicateCheck(BaseModel):
