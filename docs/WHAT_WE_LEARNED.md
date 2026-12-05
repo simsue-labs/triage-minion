@@ -26,7 +26,11 @@ intended for an API caller).
 **Actual:** `'openminion: hello'` — always the *default agent id from config*,
 even when the `Agent` was constructed with `name="probe"`.
 
-**Where:** `openminion/services/brain/post_execution/postprocess_response.py:276`
+**Where:** `openminion/services/brain/post_execution/postprocess_response.py:276`.
+Already tracked upstream as
+[openminion/openminion#567](https://github.com/openminion/openminion/issues/567),
+where the maintainers asked for a proposal before a fix, so this build did not
+file a duplicate.
 
 ```python
 default_agent_id = resolve_default_agent_id(self._config)
@@ -55,7 +59,7 @@ strip it in `api/agent.py` before `_coerce_output` and expose the speaker name a
 
 ---
 
-## 2. `: ` and `/` in a `session_id` silently disable memory
+## 2. `/` in a `session_id` silently disables memory
 
 ```
 WARNING openminion.memory.openminion.v2_adapter: memory.build_context_with_metadata failed
@@ -64,8 +68,15 @@ WARNING openminion.memory.openminion.v2_adapter: memory.build_context_with_metad
 ```
 
 `Agent(session_id="triage-minion:owner/repo")` runs, but without memory context,
-and says nothing except a log line. `owner/repo` and `app:thing` are the two most
-natural ways to name a session, so most first projects will hit this.
+and says nothing except a log line. Only `/` (and whitespace, `@`, non-ASCII) is
+rejected: `:` is legal in a scope value, so `app:thing` keeps its memory and
+`app:owner/repo` loses it. `owner/repo` is the natural way to name a session for
+a repository tool, so most first projects will hit this.
+
+Filed upstream as
+[openminion/openminion#999](https://github.com/openminion/openminion/issues/999)
+and fixed by [PR #1000](https://github.com/openminion/openminion/pull/1000)
+(one `session_scope()` mapping; ids the grammar accepts are unchanged).
 
 **Ask:** validate the session id at `Agent(...)` construction (raise with the
 allowed pattern), or escape it into a valid scope. At minimum, surface it in

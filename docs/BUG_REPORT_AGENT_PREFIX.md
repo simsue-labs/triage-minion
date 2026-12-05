@@ -1,5 +1,14 @@
 # Bug report draft — `Agent.run().text` carries a speaker prefix (not yet filed)
 
+> **Status:** superseded as a filing candidate. The prefix is already tracked upstream as
+> [openminion/openminion#567](https://github.com/openminion/openminion/issues/567), where the
+> maintainers asked for a design proposal before a fix and rejected SDK-side stripping. This
+> document stays as the build's evidence. The filed report for this build is
+> [BUG_REPORT_MEMORY_SESSION_SCOPE.md](BUG_REPORT_MEMORY_SESSION_SCOPE.md)
+> ([issue #999](https://github.com/openminion/openminion/issues/999),
+> [PR #1000](https://github.com/openminion/openminion/pull/1000)).
+
+
 > Prepared for filing at https://github.com/openminion/openminion/issues/new once the
 > maintainers/hackathon submission owner approve posting from this account.
 > Title: **`Agent.run().text` returns `<default agent name>: ` prefix — structured output can never validate raw text, and agent names are mislabelled**
