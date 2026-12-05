@@ -63,16 +63,22 @@ second run, and the three highest-value SDK findings.
       has not been published on the hackathon page as of 2026-12-05; the submission
       went in through DoraHacks (https://dorahacks.io/build/53288) and this document
       is written to be pasted into that PR unchanged once the repository exists.
-- [ ] Bug report + fix PR for the `Agent.run().text` prefix
-      (`docs/BUG_REPORT_AGENT_PREFIX.md`, ready to file)
+- [x] Upstream bug report and fix PR — [openminion/openminion#999](https://github.com/openminion/openminion/issues/999)
+      and [PR openminion/openminion#1000](https://github.com/openminion/openminion/pull/1000).
+      The `Agent.run().text` prefix from finding 1 is already tracked upstream as
+      [openminion/openminion#567](https://github.com/openminion/openminion/issues/567), so the
+      filed report covers finding 2 (session ids that cannot form a memory scope).
 
 ## Findings summary (detail in `docs/WHAT_WE_LEARNED.md`)
 
 1. `Agent.run().text` carries a `"<default agent name>: "` speaker prefix, so
    `output_type` can never validate the raw text and multi-agent output is
-   mislabelled. Reproducible with the `echo` provider, no API key.
-2. A `session_id` containing `:` or `/` silently disables memory context
-   (`invalid scope` warning only).
+   mislabelled. Reproducible with the `echo` provider, no API key. Already
+   tracked upstream as [openminion/openminion#567](https://github.com/openminion/openminion/issues/567).
+2. A `session_id` containing `/` (only `/`; `:` is legal in a scope value)
+   silently disables memory context (`invalid scope` warning only). Filed as
+   [openminion/openminion#999](https://github.com/openminion/openminion/issues/999),
+   fixed by [PR #1000](https://github.com/openminion/openminion/pull/1000).
 3. Provider rate limits are inconsistent: a tokens-per-minute limit arrives as
    HTTP 413 with the numbers truncated, while a tokens-per-day limit is a typed
    `RATE_LIMITED`.
