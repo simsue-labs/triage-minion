@@ -1,0 +1,86 @@
+# Submission — Cortensor Hackathon #5 (INC-016)
+
+**Project:** TriageMinion — a repeatable GitHub issue-triage agent
+**Repository:** https://github.com/simsue-labs/triage-minion
+**Demo video (2 min 30 s):** `demo/video/triage-minion-demo.mp4` in the repository
+**SDK:** `openminion==0.1.25` (Python 3.11+) · **License:** MIT
+**Built:** 2026-12-05 · **Deadline:** 2026-12-19 07:59 UTC
+
+## What it is
+
+TriageMinion reads the newest open issues of a GitHub repository and produces one
+structured triage verdict per issue: category, severity, subsystem, a one-line
+summary a maintainer can paste into a weekly note, suggested labels from the
+repository's own vocabulary, suspected duplicates, and the single question to ask
+the reporter. It writes a Markdown report, a JSONL file, and a manifest with the
+token cost of the run. A second run only triages what changed.
+
+Run it:
+
+```bash
+pip install -e .
+openminion setup --provider groq --model openai/gpt-oss-20b --no-chat
+python -m triage_minion.cli --repo openminion/openminion --limit 3
+```
+
+## How the OpenMinion SDK is used
+
+| Where | SDK surface |
+| --- | --- |
+| `agent.py` | `Agent(instructions=…, tools=…, output_type=TriageVerdict, session_id=…)` and `agent.run(…, timeout_seconds=…)` |
+| `models.py` | pydantic schema handed to `output_type` for schema-validated verdicts |
+| `tools.py` | `@tool(min_scope="READ_ONLY", idempotent=True)` functions bound to one repository |
+| `agent.py::verify_duplicates` | `subagent(parent, name="duplicate-detective", timeout_seconds=180)` for a bounded second opinion |
+| `cli.py::publish_turn` | `@tool(dangerous=True)` write tool + `agent.run(approval_callback=…)` operator gate |
+| `cli.py` | `AgentRunResult.stats` for the per-issue cost line; durable state for idempotency |
+| `docs/` | `openminion doctor --check-turn --json` used throughout for diagnostics |
+
+## Working example and evidence
+
+Real model-backed runs against `openminion/openminion`, 2026-12-05, free-tier
+Groq provider (`qwen/qwen3.8-27b`, `openai/gpt-oss-20b`):
+
+- `runs/20261205T042622Z/report.md` — issues #990 and #979 triaged, 2 and 3 model
+  calls, ~43 s per issue, verdicts with real labels.
+- `runs/20261205T044946Z/report.md` — idempotent re-run: 3 issues skipped, #973
+  triaged (`bug/blocker`, `area:sdk`).
+- `runs/state.json` — the `repo#issue → updated_at` map that makes the workflow
+  repeatable.
+
+The demo video walks through a real run, the report it produced, the idempotent
+second run, and the three highest-value SDK findings.
+
+## Submission checklist
+
+- [x] Public source repository with README, setup and run instructions
+- [x] Short explanation of the OpenMinion SDK workflow (above and in README)
+- [x] One working example with real run artifacts in `runs/`
+- [x] 1–5 minute demo video (`demo/video/triage-minion-demo.mp4`, 2:30)
+- [x] `docs/BUILDING_BLOCKS_TESTED.md` — eight building blocks, what worked, what did not
+- [x] `docs/WHAT_WE_LEARNED.md` — eight reproducible findings with file references
+- [ ] Pull request to the dedicated Hackathon #5 repository — the repository URL
+      has not been published on the hackathon page as of 2026-12-05; this
+      submission document is written to be pasted into that PR (or into the
+      DoraHacks submission) unchanged.
+
+## Findings summary (detail in `docs/WHAT_WE_LEARNED.md`)
+
+1. `Agent.run().text` carries a `"<default agent name>: "` speaker prefix, so
+   `output_type` can never validate the raw text and multi-agent output is
+   mislabelled. Reproducible with the `echo` provider, no API key.
+2. A `session_id` containing `:` or `/` silently disables memory context
+   (`invalid scope` warning only).
+3. Provider rate limits are inconsistent: a tokens-per-minute limit arrives as
+   HTTP 413 with the numbers truncated, while a tokens-per-day limit is a typed
+   `RATE_LIMITED`.
+4. A self-contained SDK request can be answered with the task-entry clarify text
+   ("I could not safely update the task conditions…"), which is fatal for
+   structured output and silent for text callers.
+5. Confirmed upstream #990: `AgentOutputValidationError` discards the billed
+   turn's `stats`, `run_id` and `session_id`.
+6. Groq `gpt-oss-120b` tool-call argument parse failures abort the turn with no
+   model-visible retry.
+7. `doctor --check-turn` uses the full default preamble, which exceeds an
+   8k-TPM free tier before the user's prompt is even added.
+8. Cortensor Portal's hosted compatibility routes do not expose tool calling,
+   which limits the "encouraged hosted path" for tool-using agents.

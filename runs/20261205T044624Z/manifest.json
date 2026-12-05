@@ -1,0 +1,22 @@
+{
+  "tool": "triage-minion 0.1.0",
+  "openminion": "0.1.25",
+  "repo": "openminion/openminion",
+  "model": "(configured agent default)",
+  "issues": 1,
+  "skipped": 2,
+  "github_calls": 2,
+  "elapsed_s": 126.1,
+  "applied": [],
+  "stats": [
+    {
+      "issue_number": 976,
+      "llm_calls": 3,
+      "tool_calls": 0,
+      "input_tokens": 2851,
+      "output_tokens": 327,
+      "duration_ms": 112799,
+      "retries": 0
+    }
+  ]
+}

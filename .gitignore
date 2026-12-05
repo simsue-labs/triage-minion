@@ -1,0 +1,9 @@
+# local runtime state
+.openminion/
+.env
+__pycache__/
+*.egg-info/
+demo/audio/
+demo/frames/
+demo/video/seg*.mp4
+demo/video/list.txt

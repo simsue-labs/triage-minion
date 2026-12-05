@@ -1,0 +1,129 @@
+# TriageMinion
+
+A small, repeatable **GitHub issue-triage agent** built on the
+[OpenMinion 0.1 Python SDK](https://github.com/openminion/openminion).
+
+Point it at a repository and it reads the newest open issues, writes one
+structured triage verdict per issue (category, severity, area, one-line summary,
+suggested labels, suspected duplicates, the one question to ask the reporter),
+optionally gets a second opinion from a bounded *duplicate-detective* subagent,
+and produces a Markdown triage report plus a JSON manifest with the cost of the
+run. A second run only triages what changed — the state file makes the workflow
+idempotent, so it can sit on a schedule.
+
+Built for **Cortensor Hackathon #5** (INC-016). See
+[`docs/BUILDING_BLOCKS_TESTED.md`](docs/BUILDING_BLOCKS_TESTED.md) and
+[`docs/WHAT_WE_LEARNED.md`](docs/WHAT_WE_LEARNED.md) for what the SDK did well
+and where it hurt.
+
+```
+$ triage-minion --repo openminion/openminion --limit 2
+
+TriageMinion 0.1.0 — openminion/openminion
+  open issues fetched: 2 | labels in vocabulary: 35
+  skipped 2 issue(s) already triaged at the same revision
+
+[1/2] #976 `setup --provider ... --no-chat` writes `./.openminion/agents.json`; g
+  -> bug/medium area=cli labels=['bug', 'documentation', 'area:cli'] (3 calls, 0 tools, 112799 ms)
+
+report: runs/20261205T044624Z/report.md
+```
+
+## What one run does
+
+| Step | OpenMinion surface |
+| --- | --- |
+| Reads the repo's label vocabulary and newest open issues over plain REST | app code |
+| One structured verdict per issue, schema-validated | `Agent(output_type=TriageVerdict)` |
+| Repository tools the model may call (labels, issue search, earlier verdicts) | `@tool(min_scope="READ_ONLY")` |
+| Second opinion on suspected duplicates, bounded by a deadline | `subagent(parent, timeout_seconds=…)` |
+| Optional write-back of the "ask the reporter" comment, behind an operator gate | `agent.run(approval_callback=…)` |
+| Durable per-issue context across runs | `Agent(session_id=…)`, `runs/state.json` |
+| Run cost report (calls, tokens, wall time, retries) | `AgentRunResult.stats` |
+
+The agent never writes to GitHub unless you pass `--apply-comments`, and even
+then the write tool is `dangerous=True`, so OpenMinion's action policy stops and
+shows you the exact call before anything leaves the machine.
+
+## Install
+
+Python 3.11+. OpenMinion 0.1.25 is the tested version.
+
+```bash
+git clone https://github.com/simsue-labs/triage-minion.git
+cd triage-minion
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e .
+
+# 1. pick a model provider (any OpenMinion provider works)
+export GROQ_API_KEY=...            # or OPENAI_API_KEY / ANTHROPIC_API_KEY / a local ollama
+openminion setup --provider groq --model openai/gpt-oss-20b --no-chat
+
+# 2. optional: a GitHub token raises the REST limit from 60 to 5,000 calls/hour
+export GITHUB_TOKEN=...
+
+# 3. run it
+python -m triage_minion.cli --repo openminion/openminion --limit 3
+```
+
+`openminion setup` writes `.openminion/agents.json` in the current directory; the
+CLI picks it up automatically. A `.env` file in the repository root is loaded if
+present (see `.env.example`).
+
+## Usage
+
+```bash
+python -m triage_minion.cli --help
+python -m triage_minion.cli --repo openminion/openminion --limit 5
+python -m triage_minion.cli --repo owner/name --limit 10 --no-duplicates
+python -m triage_minion.cli --repo owner/name --limit 3 --refresh     # re-triage everything
+python -m triage_minion.cli --repo owner/name --limit 3 --apply-comments --approval ask
+```
+
+- `--repo owner/name` — repository to triage (default `openminion/openminion`).
+- `--limit N` — how many of the newest open issues to consider.
+- `--refresh` — re-triage issues whose `updated_at` did not change.
+- `--no-duplicates` — skip the duplicate-detective subagent (saves tokens).
+- `--apply-comments` — post the prepared question on GitHub; every write goes
+  through `--approval ask|allow|deny`.
+- `--model` — override the model id; `--config` — point at another `agents.json`.
+
+Artifacts land in `runs/<UTC timestamp>/`:
+
+```
+report.md        human-readable triage note
+verdicts.jsonl   one JSON verdict per line
+manifest.json    model, issue count, GitHub calls, elapsed, per-issue token cost
+../state.json    idempotency state (repo#issue -> updated_at + last verdict)
+```
+
+## Layout
+
+```
+src/triage_minion/
+  cli.py       orchestration, idempotency, approval gate, artifacts
+  agent.py     Agent construction, TPM-aware retry, duplicate subagent
+  tools.py     read-only @tool functions bound to one repository
+  models.py    TriageVerdict / DuplicateCheck (pydantic, alias-tolerant)
+  github.py    standard-library GitHub REST client
+  report.py    Markdown + JSON writers
+scripts/
+  probe_structured.py   minimal reproduction of the structured-output behaviour
+  probe_turn.py         minimal one-turn SDK smoke test
+docs/
+  BUILDING_BLOCKS_TESTED.md
+  WHAT_WE_LEARNED.md
+  FINDINGS_RAW.md
+```
+
+## Notes
+
+- The demo runs used Groq's free tier, which is tokens-per-minute limited; a
+  three-call turn can exceed 8k TPM, so the app waits out the window and retries
+  (`agent.py`). With a paid provider this path is rarely hit.
+- Session ids are flat (`triage-minion-<owner>-<repo>-<issue>`): OpenMinion's
+  memory layer rejects `:` and `/` in a scope and silently drops memory context.
+- `Agent.run().text` carries an `"<default agent name>: "` prefix; the structured
+  output extractor tolerates it, and this app strips it where it parses text.
+
+MIT licensed.

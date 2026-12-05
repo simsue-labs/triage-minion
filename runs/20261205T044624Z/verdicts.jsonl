@@ -1,0 +1,1 @@
+{"issue_number": 976, "category": "bug", "severity": "medium", "area": "cli", "summary": "`setup --provider ... --no-chat` writes `./.openminion/agents.json`; getting-started.md says `~/.openminion/agents.json`", "needs_info": false, "missing_info_question": "", "possible_duplicates": [], "suggested_labels": ["bug", "documentation", "area:cli"], "confidence": 0.5}

@@ -1,0 +1,1 @@
+{"issue_number": 973, "category": "bug", "severity": "blocker", "area": "sdk", "summary": "Agent shared-runtime Handoff/subagent fails with ToolRuntimeError when sharing a @tool function", "needs_info": false, "missing_info_question": "", "possible_duplicates": [], "suggested_labels": ["bug", "area:sdk"], "confidence": 0.5}
