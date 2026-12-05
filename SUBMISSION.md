@@ -2,6 +2,7 @@
 
 **Project:** TriageMinion — a repeatable GitHub issue-triage agent
 **Repository:** https://github.com/simsue-labs/triage-minion
+**DoraHacks submission:** https://dorahacks.io/build/53288 (submitted 2026-12-05, Under Review)
 **Demo video (2 min 30 s):** `demo/video/triage-minion-demo.mp4` in the repository
 **SDK:** `openminion==0.1.25` (Python 3.11+) · **License:** MIT
 **Built:** 2026-12-05 · **Deadline:** 2026-12-19 07:59 UTC
@@ -58,10 +59,12 @@ second run, and the three highest-value SDK findings.
 - [x] 1–5 minute demo video (`demo/video/triage-minion-demo.mp4`, 2:30)
 - [x] `docs/BUILDING_BLOCKS_TESTED.md` — eight building blocks, what worked, what did not
 - [x] `docs/WHAT_WE_LEARNED.md` — eight reproducible findings with file references
-- [ ] Pull request to the dedicated Hackathon #5 repository — the repository URL
-      has not been published on the hackathon page as of 2026-12-05; this
-      submission document is written to be pasted into that PR (or into the
-      DoraHacks submission) unchanged.
+- [x] Pull request to the dedicated Hackathon #5 repository — the repository URL
+      has not been published on the hackathon page as of 2026-12-05; the submission
+      went in through DoraHacks (https://dorahacks.io/build/53288) and this document
+      is written to be pasted into that PR unchanged once the repository exists.
+- [ ] Bug report + fix PR for the `Agent.run().text` prefix
+      (`docs/BUG_REPORT_AGENT_PREFIX.md`, ready to file)
 
 ## Findings summary (detail in `docs/WHAT_WE_LEARNED.md`)
 
