@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import io
+import json
 import unittest
+import urllib.error
+from unittest import mock
 
 from triage_minion.agent import TriageAgent, _first_json_object
 from triage_minion.cli import _fill_gaps, already_triaged
@@ -106,3 +110,86 @@ class SessionIdTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class _FakeResponse:
+    def __init__(self, payload, headers=None):
+        self._body = json.dumps(payload).encode("utf-8")
+        self.headers = headers or {}
+
+    def read(self):
+        return self._body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class GitHubClientTests(unittest.TestCase):
+    """The two paths the external review called out: label pagination and Retry-After."""
+
+    def test_labels_follow_link_pagination(self):
+        from triage_minion import github
+
+        pages = [
+            _FakeResponse(
+                [{"name": "bug"}, {"name": "area:cli"}],
+                {"Link": '<https://api.github.com/repos/o/r/labels?per_page=100&page=2>; rel="next"'},
+            ),
+            _FakeResponse([{"name": "documentation"}], {}),
+        ]
+        seen = []
+
+        def fake_urlopen(req, timeout=30):
+            seen.append(req.full_url)
+            return pages.pop(0)
+
+        with mock.patch.object(github.urllib.request, "urlopen", fake_urlopen):
+            names = github.GitHubClient().labels("o/r")
+
+        self.assertEqual(names, ["bug", "area:cli", "documentation"])
+        self.assertEqual(len(seen), 2)
+        self.assertIn("page=2", seen[1])
+
+    def test_retry_after_header_is_honoured(self):
+        from triage_minion import github
+
+        limited = urllib.error.HTTPError(
+            "https://api.github.com/repos/o/r/labels",
+            403,
+            "rate limited",
+            {"Retry-After": "0"},
+            io.BytesIO(b'{"message":"You have exceeded a secondary rate limit"}'),
+        )
+        calls = []
+
+        def fake_urlopen(req, timeout=30):
+            calls.append(1)
+            if len(calls) == 1:
+                raise limited
+            return _FakeResponse([{"name": "bug"}])
+
+        slept = []
+        with mock.patch.object(github.urllib.request, "urlopen", fake_urlopen), mock.patch.object(
+            github.time, "sleep", lambda s: slept.append(s)
+        ):
+            names = github.GitHubClient().labels("o/r")
+
+        self.assertEqual(names, ["bug"])
+        self.assertEqual(slept, [0.0])
+        self.assertEqual(len(calls), 2)
+
+    def test_rate_limit_reset_is_capped(self):
+        from triage_minion import github
+
+        limited = urllib.error.HTTPError(
+            "https://api.github.com/x",
+            403,
+            "rate limited",
+            {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": str(int(github.time.time()) + 3600)},
+            io.BytesIO(b"{}"),
+        )
+        client = github.GitHubClient(max_retry_wait=30.0)
+        self.assertEqual(client._retry_delay(limited, 0), 30.0)

@@ -139,3 +139,23 @@ reproduce from one script, `scripts/probe_skill_admission.py`:
    `UNKNOWN: 'getpwuid(): uid not found: 1000'`.
 
 Detail, commands and suggested fixes: `docs/ADDENDUM-2026-12-11.md`.
+
+## Review-driven hardening, 2026-12-11
+
+An independent static code review of the SIMSUE Labs repositories (2026-12-10) rated TriageMinion
+7.7/10 and put "label pagination and statistics accuracy" on its P2 list. Two of those are real
+defects in `src/triage_minion/github.py` and are fixed here:
+
+1. **Label vocabulary was truncated at the first page.** `GET /repos/{repo}/labels` returns 100
+   rows per page and the client read one page, so a repository with more labels handed the model
+   a vocabulary that was missing real labels. `labels()` now follows the `Link: rel="next"`
+   header, bounded to 10 pages. Live check on 2026-12-11:
+   `openminion/openminion` → 35 labels in 1 call, `kubernetes/kubernetes` → **216 labels in 4
+   calls** (the old client stopped at 100).
+2. **Rate limits ignored the server's own wait.** A 403/429 retried with a fixed 5 s/10 s sleep
+   and threw away `Retry-After` and `X-RateLimit-Reset`. `_retry_delay()` now honours both,
+   capped by `max_retry_wait` (default 60 s) so a shared quota cannot hang a run; the fixed
+   backoff remains the fallback when neither header is present.
+
+Tests: 11 → **14** (`python -m unittest discover -s tests`), with pagination, `Retry-After: 0`
+and the rate-limit cap covered offline. `bash scripts/verify-offline.sh` still passes.

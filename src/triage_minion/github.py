@@ -54,16 +54,75 @@ class GitHubError(RuntimeError):
     pass
 
 
+DEFAULT_MAX_RETRY_WAIT = 60.0
+
+
+def _next_link(header: str | None) -> str | None:
+    """Return the rel="next" URL from a GitHub Link header, if there is one."""
+    if not header:
+        return None
+    for part in header.split(","):
+        section = part.split(";")
+        if len(section) < 2:
+            continue
+        url = section[0].strip()
+        if not (url.startswith("<") and url.endswith(">")):
+            continue
+        rel = [s.strip() for s in section[1:]]
+        if any(r == 'rel="next"' for r in rel):
+            return url[1:-1]
+    return None
+
+
 class GitHubClient:
-    def __init__(self, token: str | None = None, cache_dir: str | None = None) -> None:
+    def __init__(
+        self,
+        token: str | None = None,
+        cache_dir: str | None = None,
+        max_retry_wait: float = DEFAULT_MAX_RETRY_WAIT,
+    ) -> None:
         self.token = token
         self.cache_dir = cache_dir
         self.calls = 0
+        # A rate-limited API can ask for a long wait. We honour the header up to
+        # this many seconds and then fail with the server's own message, so a run
+        # cannot hang for an hour on a shared quota.
+        self.max_retry_wait = max_retry_wait
 
     def _get(self, path: str, params: dict[str, object] | None = None) -> object:
         url = f"{API}{path}"
         if params:
             url += "?" + urllib.parse.urlencode(params)
+        payload, _headers = self._request(url, path)
+        return payload
+
+    def _retry_delay(self, exc: urllib.error.HTTPError, attempt: int) -> float | None:
+        """Seconds to wait before retrying, or None when the error is final.
+
+        `Retry-After` (secondary rate limits) and `X-RateLimit-Reset` (primary
+        limit) are the server's own instruction; the fixed backoff is only the
+        fallback for a 403/429 that carries neither.
+        """
+        if exc.code not in (403, 429) or attempt >= 2:
+            return None
+        headers = exc.headers or {}
+        retry_after = headers.get("Retry-After")
+        if retry_after:
+            try:
+                return max(0.0, min(float(retry_after), self.max_retry_wait))
+            except (TypeError, ValueError):
+                pass
+        if str(headers.get("X-RateLimit-Remaining", "")).strip() == "0":
+            reset = headers.get("X-RateLimit-Reset")
+            try:
+                wait = float(reset) - time.time() if reset else None
+            except (TypeError, ValueError):
+                wait = None
+            if wait is not None:
+                return max(0.0, min(wait, self.max_retry_wait))
+        return min(5.0 * (attempt + 1), self.max_retry_wait)
+
+    def _request(self, url: str, label: str) -> tuple[object, dict[str, str]]:
         headers = {
             "Accept": "application/vnd.github+json",
             "User-Agent": "triage-minion/0.1",
@@ -75,19 +134,21 @@ class GitHubClient:
             try:
                 with urllib.request.urlopen(req, timeout=30) as resp:
                     self.calls += 1
-                    return json.loads(resp.read().decode("utf-8"))
+                    body = json.loads(resp.read().decode("utf-8"))
+                    return body, {k: v for k, v in resp.headers.items()}
             except urllib.error.HTTPError as exc:
                 body = exc.read().decode("utf-8", "replace")[:300]
-                if exc.code in (403, 429) and attempt < 2:
-                    time.sleep(5 * (attempt + 1))
+                delay = self._retry_delay(exc, attempt)
+                if delay is not None:
+                    time.sleep(delay)
                     continue
-                raise GitHubError(f"GET {path} -> HTTP {exc.code}: {body}") from exc
+                raise GitHubError(f"GET {label} -> HTTP {exc.code}: {body}") from exc
             except urllib.error.URLError as exc:
                 if attempt < 2:
                     time.sleep(2)
                     continue
-                raise GitHubError(f"GET {path} failed: {exc}") from exc
-        raise GitHubError(f"GET {path} failed after retries")
+                raise GitHubError(f"GET {label} failed: {exc}") from exc
+        raise GitHubError(f"GET {label} failed after retries")
 
     def _post(self, path: str, payload: dict[str, object]) -> object:
         if not self.token:
@@ -111,10 +172,25 @@ class GitHubClient:
             body = exc.read().decode("utf-8", "replace")[:300]
             raise GitHubError(f"POST {path} -> HTTP {exc.code}: {body}") from exc
 
-    def labels(self, repo: str) -> list[str]:
-        rows = self._get(f"/repos/{repo}/labels", {"per_page": 100})
-        assert isinstance(rows, list)
-        return [str(r.get("name", "")) for r in rows if r.get("name")]
+    def labels(self, repo: str, max_pages: int = 10) -> list[str]:
+        """Every label name in the repository's own vocabulary.
+
+        The endpoint paginates at 100 rows; a repository with more labels than
+        that used to be truncated to its first page, so the model was given a
+        vocabulary that was missing real labels. Follow the Link header, bounded
+        so a pathological repository cannot spin the run.
+        """
+        url: str | None = f"{API}/repos/{repo}/labels?" + urllib.parse.urlencode({"per_page": 100})
+        names: list[str] = []
+        for _ in range(max_pages):
+            if not url:
+                break
+            rows, headers = self._request(url, f"/repos/{repo}/labels")
+            if not isinstance(rows, list):
+                break
+            names.extend(str(r.get("name", "")) for r in rows if r.get("name"))
+            url = _next_link(headers.get("Link"))
+        return names
 
     def open_issues(self, repo: str, limit: int = 30) -> list[Issue]:
         # The issues endpoint interleaves pull requests, so ask for a wider page
