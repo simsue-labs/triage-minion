@@ -11,7 +11,7 @@ and produces a Markdown triage report plus a JSON manifest with the cost of the
 run. A second run only triages what changed — the state file makes the workflow
 idempotent, so it can sit on a schedule.
 
-Built for **Cortensor Hackathon #5** (INC-016). See
+Built for **Cortensor Hackathon #5** (INC-016); CI runs the offline suite on every push (`18 tests`). See
 [`docs/BUILDING_BLOCKS_TESTED.md`](docs/BUILDING_BLOCKS_TESTED.md) and
 [`docs/WHAT_WE_LEARNED.md`](docs/WHAT_WE_LEARNED.md) for what the SDK did well
 and where it hurt.
