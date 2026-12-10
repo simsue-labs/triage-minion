@@ -6,6 +6,31 @@ paid key; the first one needs no model at all.
 
 ---
 
+## If you fix five things (summary)
+
+Reading order for a maintainer with ten minutes. Each line is a section below with a reproduction
+and a suggested fix.
+
+1. **Memory loses context silently when a session id falls outside the scope grammar** — a `/` or
+   `:` in a natural `app:repo` id turns memory off with one WARNING and no error (§5, upstream #999).
+   Either accept the id, or fail visibly.
+2. **Skills cannot be reached by a paraphrase** — without `applies_to.intents` in front matter a
+   skill is selectable only by its own name, and an unmatched intent returns `matches: []` with no
+   reason (§13 in `ADDENDUM-2026-12-11.md`). Say why a match was empty; warn when a skill declares
+   no intents.
+3. **First admission needs an undocumented `none`** — every other value returns
+   `SKILL_ACTIVE_VERSION_CONFLICT` claiming a concurrent change that never happened (§12 of the same
+   addendum). Accept empty, name the sentinel in `admit --help`.
+4. **A 413 is a rate limit reported as a request-size error** — the TPM message is truncated away
+   and the turn retries (§7, upstream #1074). Keep the provider's status and the numbers.
+5. **A one-shot `--at` in the past is created active and never fires** (§16 of the same addendum).
+   Reject it, or create it expired with a note.
+
+Everything else in this file is the same kind of finding: observed while building, with the
+command that shows it.
+
+---
+
 ## 1. `Agent.run().text` comes back with a speaker prefix, so `output_type` can never validate the raw text
 
 **Repro (no API key):**
