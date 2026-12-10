@@ -193,3 +193,29 @@ class GitHubClientTests(unittest.TestCase):
         )
         client = github.GitHubClient(max_retry_wait=30.0)
         self.assertEqual(client._retry_delay(limited, 0), 30.0)
+
+    def test_github_calls_counts_attempts_not_only_successes(self):
+        from triage_minion import github
+
+        limited = urllib.error.HTTPError(
+            "https://api.github.com/repos/o/r/labels",
+            429,
+            "slow down",
+            {"Retry-After": "0"},
+            io.BytesIO(b"{}"),
+        )
+        calls = []
+
+        def fake_urlopen(req, timeout=30):
+            calls.append(1)
+            if len(calls) == 1:
+                raise limited
+            return _FakeResponse([{"name": "bug"}])
+
+        with mock.patch.object(github.urllib.request, "urlopen", fake_urlopen), mock.patch.object(
+            github.time, "sleep", lambda s: None
+        ):
+            client = github.GitHubClient()
+            client.labels("o/r")
+
+        self.assertEqual(client.calls, 2)

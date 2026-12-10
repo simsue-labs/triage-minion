@@ -156,6 +156,8 @@ defects in `src/triage_minion/github.py` and are fixed here:
    and threw away `Retry-After` and `X-RateLimit-Reset`. `_retry_delay()` now honours both,
    capped by `max_retry_wait` (default 60 s) so a shared quota cannot hang a run; the fixed
    backoff remains the fallback when neither header is present.
+3. **`github_calls` counted only successful responses.** The manifest's request budget now counts
+   attempts, so a retried or paginated call is visible as the request it was.
 
-Tests: 11 → **14** (`python -m unittest discover -s tests`), with pagination, `Retry-After: 0`
+Tests: 11 → **15** (`python -m unittest discover -s tests`), with pagination, `Retry-After: 0`
 and the rate-limit cap covered offline. `bash scripts/verify-offline.sh` still passes.

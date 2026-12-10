@@ -132,8 +132,11 @@ class GitHubClient:
         req = urllib.request.Request(url, headers=headers)
         for attempt in range(3):
             try:
+                # Count the request, not just the response: the manifest's
+                # github_calls is the budget the run spent, and a retried or
+                # paginated request is still a request.
+                self.calls += 1
                 with urllib.request.urlopen(req, timeout=30) as resp:
-                    self.calls += 1
                     body = json.loads(resp.read().decode("utf-8"))
                     return body, {k: v for k, v in resp.headers.items()}
             except urllib.error.HTTPError as exc:
