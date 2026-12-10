@@ -34,6 +34,14 @@ report: runs/20261205T044624Z/report.md
 `demo/video/triage-minion-demo.mp4` (2 min 30 s); [`docs/DEMO.md`](docs/DEMO.md) lists the scenes in
 order so you can jump to the part you care about.
 
+## Quick checks
+
+```bash
+make test      # offline unit tests
+make verify    # unit tests + the skills probe
+make probe     # the skills findings only
+```
+
 ## Where to check the claims
 
 [`docs/JUDGE_CHECKLIST.md`](docs/JUDGE_CHECKLIST.md) maps each part of the Cortensor Hackathon #5

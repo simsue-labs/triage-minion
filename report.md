@@ -1,6 +1,6 @@
 # Triage report — o/r
 
-- run: `2026-12-10 18:55 UTC`
+- run: `2026-12-10 19:05 UTC`
 - model: `m`
 - issues triaged: **1**
 - write-backs: none (dry run)
