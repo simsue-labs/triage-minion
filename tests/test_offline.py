@@ -237,6 +237,15 @@ class GitHubClientTests(unittest.TestCase):
 
 
 class ReportTableTests(unittest.TestCase):
+    def setUp(self):
+        # render_report writes into run_dir, so the test must not use the cwd.
+        import tempfile
+
+        self._tmp = tempfile.TemporaryDirectory()
+        self.run_dir = __import__("pathlib").Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
     def test_pipes_and_newlines_do_not_break_the_table(self):
         from pathlib import Path
 
@@ -263,7 +272,7 @@ class ReportTableTests(unittest.TestCase):
                 "stats": {"llm_calls": 1, "tool_calls": 0, "input_tokens": 1, "output_tokens": 1, "duration_ms": 1, "retries": 0},
             }
         ]
-        text = render_report(repo="o/r", run_dir=Path("."), rows=rows, model="m", applied=[])
+        text = render_report(repo="o/r", run_dir=self.run_dir, rows=rows, model="m", applied=[])
         row = [l for l in text.splitlines() if l.startswith("| #7")][0]
         self.assertEqual(row.count(" | "), 5)        # five column separators, so six cells
         self.assertIn("crash \\| on start second line", row)
@@ -281,5 +290,5 @@ class ReportTableTests(unittest.TestCase):
             missing_info_question="",
         )
         rows = [{"issue_number": 1, "title": "t", "verdict": verdict, "stats": {"llm_calls": 1}}]
-        text = render_report(repo="o/r", run_dir=Path("."), rows=rows, model="m", applied=[])
+        text = render_report(repo="o/r", run_dir=self.run_dir, rows=rows, model="m", applied=[])
         self.assertIn("cost: 1 LLM calls", text)
