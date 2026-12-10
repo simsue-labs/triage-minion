@@ -16,7 +16,7 @@ open, so nothing here has to be taken on trust. A frozen snapshot of the submiss
 | Real model-backed runs, not fixtures | `runs/20261205T044624Z/` and `runs/20261205T044946Z/` — report, verdicts and manifest from openminion/openminion #990, #979, #976, #973 |
 | Second runs skip unchanged issues | `runs/state.json`, `cli.py::already_triaged` |
 | The run's cost is reported | `report.md` `cost:` line, `manifest.json` `totals` |
-| Offline tests pass | `python -m unittest discover -s tests` → 16 tests |
+| Offline tests pass | `python -m unittest discover -s tests` → 20 tests |
 
 ## Meaningful OpenMinion SDK usage (20%)
 
@@ -24,10 +24,11 @@ open, so nothing here has to be taken on trust. A frozen snapshot of the submiss
 | --- | --- |
 | `Agent(...)` as a context manager, `agent.run(...)`, `AgentRunResult` | `src/triage_minion/agent.py` |
 | Structured output (`output_type=TriageVerdict`) | `agent.py`, `models.py` |
-| `@tool(min_scope="READ_ONLY")` repository tools | `src/triage_minion/tools.py` |
+| `@tool(min_scope="READ_ONLY")` repository tools, and the measured limit of offering them with `output_type` | `src/triage_minion/tools.py`, [docs/CORTENSOR.md](CORTENSOR.md), `scripts/prove_cortensor_route.py` |
 | `@tool(dangerous=True)` write-back behind `approval_callback` | `tools.py`, `cli.py` (`ask`/`allow`/`deny`) |
 | `subagent(...)` duplicate detective with a deadline | `agent.py` |
 | Per-turn stats (`llm_calls`, `tool_calls`, tokens, `duration_ms`) | `agent.py`, `report.py::sum_stats` |
+| The same code on an OpenAI-compatible endpoint (Cortensor Portal preset) | `scripts/prove_cortensor_route.py` → PASS; output in `docs/evidence/cortensor-route-2026-12-11.txt` |
 
 ## Reproducibility and demo quality (20%)
 

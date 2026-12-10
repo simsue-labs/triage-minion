@@ -61,21 +61,34 @@ class TriageAgent:
         config_path: str | None = None,
         model: str | None = None,
         session_id: str | None = None,
+        use_tools: bool = True,
     ) -> None:
         self.ctx = ctx
         self.tools = build_tools(ctx)
         self.config_path = config_path
         self.model = model
         self.session_id = session_id or _session_id_for(ctx.repo)
+        # The verdict turn gets the read-only tools unless the operator turns
+        # them off: the model checks the real label vocabulary and searches for
+        # earlier reports instead of guessing from what the prompt pasted in.
+        # ``--no-tools`` reproduces the one-shot behaviour for cost comparisons.
+        self.use_tools = use_tools
 
-    def _agent(self, tools: list | None = None, session_id: str | None = None) -> Agent:
+    def _agent(
+        self,
+        tools: list | None = None,
+        session_id: str | None = None,
+        output_type: type | None = TriageVerdict,
+        instructions: str = INSTRUCTIONS,
+    ) -> Agent:
         kwargs = {
             "name": "triage-minion",
-            "instructions": INSTRUCTIONS,
+            "instructions": instructions,
             "tools": self.tools if tools is None else tools,
             "session_id": session_id or self.session_id,
-            "output_type": TriageVerdict,
         }
+        if output_type is not None:
+            kwargs["output_type"] = output_type
         if self.model:
             kwargs["model"] = self.model
         if self.config_path:
@@ -90,7 +103,8 @@ class TriageAgent:
             started = time.monotonic()
             try:
                 with self._agent(
-                    tools=[], session_id=f"{self.session_id}-{issue_number}"
+                    tools=self.tools if self.use_tools else [],
+                    session_id=f"{self.session_id}-{issue_number}",
                 ) as agent:
                     result = agent.run(
                         "Triage this issue and return the JSON verdict.\n"

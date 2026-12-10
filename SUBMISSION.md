@@ -175,3 +175,32 @@ The refactored client was run against the live API and a free-tier model, not on
 `totals` block present in `runs/20261210T180858Z/manifest.json` (`retries: 1` — the run hit one
 transient GitHub response and the new header-aware retry absorbed it). Report:
 `runs/20261210T180858Z/report.md`.
+
+
+### Cortensor Portal route and the tool wiring, 2026-12-11 (later the same day)
+
+Two questions a judge can reasonably ask about this entry were open, so both were
+measured rather than asserted.
+
+1. **Does it run on Cortensor's own API?** OpenMinion already ships a
+   `cortensor-portal` preset (OpenAI-compatible, `https://api.cortensor.app/v1`,
+   `CORTENSOR_API_KEY`, model `oss-20b`), and TriageMinion uses the preset instead
+   of a hand-rolled client. `scripts/prove_cortensor_route.py` runs that exact
+   configuration against a local server that speaks the OpenAI wire format, with
+   only the host replaced: 4 exchanges, bearer credential present, a plain-JSON
+   verdict validated into `TriageVerdict`, and a normal turn in which
+   `repo_labels` is executed and its result is sent back (`tool_calls=1`).
+   Configuration and the unverified remainder: `docs/CORTENSOR.md`.
+2. **Why does every live run report `tool_calls: 0` when the README lists repository
+   tools?** Because a structured-output turn advertises exactly one function,
+   `submit_output`; the four `@tool` functions are not in that payload at all. The
+   verdict turn now passes them anyway (`--no-tools` disables), and the run where
+   the model actually spends its planning phase on a tool call is captured above.
+   A second trap: answering *through* `submit_output` on an OpenAI-compatible
+   route ends in `EMPTY_PROVIDER_RESPONSE`; plain JSON content is what validates.
+   Both are printed as PASS/FAIL lines by the same script, so none of this has to
+   be believed.
+
+Tests: 18 → **20** (the verdict turn's tool wiring in both directions).
+`bash scripts/verify-offline.sh` now runs four checks (unit, retry probe, skills
+probe, Cortensor route) and still ends in `ALL OFFLINE CHECKS PASSED`.

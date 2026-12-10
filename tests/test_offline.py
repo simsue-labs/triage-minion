@@ -6,12 +6,14 @@ import io
 import json
 import unittest
 import urllib.error
+from pathlib import Path
 from unittest import mock
 
 from triage_minion.agent import TriageAgent, _first_json_object
 from triage_minion.cli import _fill_gaps, already_triaged
 from triage_minion.github import GitHubClient, Issue
 from triage_minion.models import TriageVerdict
+from triage_minion.tools import TriageContext
 
 
 def issue(number: int = 1, title: str = "Crash on start", labels=None, updated: str = "2026-12-05T00:00:00Z") -> Issue:
@@ -292,3 +294,62 @@ class ReportTableTests(unittest.TestCase):
         rows = [{"issue_number": 1, "title": "t", "verdict": verdict, "stats": {"llm_calls": 1}}]
         text = render_report(repo="o/r", run_dir=self.run_dir, rows=rows, model="m", applied=[])
         self.assertIn("cost: 1 LLM calls", text)
+
+
+class VerdictTurnToolTests(unittest.TestCase):
+    """The verdict turn must actually hand the read-only tools to the agent.
+
+    Until 2026-12-11 ``triage()`` passed ``tools=[]``, so a run reported
+    ``0 tools`` while the README advertised repository tools. These two tests
+    pin the wiring in both directions (default on, ``--no-tools`` off).
+    """
+
+    def _ctx(self):
+        return TriageContext(
+            client=GitHubClient(),
+            repo="owner/repo",
+            labels=["bug", "docs"],
+            state_path=Path("/tmp/triage-minion-never-written.json"),
+        )
+
+    def _run(self, use_tools: bool):
+        from triage_minion import agent as agent_module
+
+        seen: dict = {}
+
+        class FakeRun:
+            output = TriageVerdict.model_validate({"category": "bug", "severity": "high", "summary": "s"})
+            stats = {"llm_calls": 1, "tool_calls": 0}
+
+        class FakeAgent:
+            def __init__(self, **kwargs):
+                seen.update(kwargs)
+                self.kwargs = kwargs
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def run(self, *a, **k):
+                return FakeRun()
+
+        original = agent_module.Agent
+        agent_module.Agent = FakeAgent  # type: ignore[assignment]
+        try:
+            triage = TriageAgent(ctx=self._ctx(), use_tools=use_tools)
+            triage.triage("issue text", 7)
+        finally:
+            agent_module.Agent = original  # type: ignore[assignment]
+        return seen
+
+    def test_verdict_turn_receives_repository_tools(self) -> None:
+        seen = self._run(use_tools=True)
+        self.assertEqual(len(seen["tools"]), 4)
+        names = [getattr(getattr(t, "tool_decl", None), "name", None) or getattr(t, "__name__", "") for t in seen["tools"]]
+        self.assertEqual(names, ["repo_labels", "read_issue", "search_issues", "prior_verdicts"])
+
+    def test_no_tools_flag_reproduces_the_one_shot_turn(self) -> None:
+        seen = self._run(use_tools=False)
+        self.assertEqual(seen["tools"], [])

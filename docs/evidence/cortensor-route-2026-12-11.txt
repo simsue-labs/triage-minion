@@ -1,0 +1,29 @@
+Cortensor Portal route — offline proof
+  preset     : Cortensor Portal (cortensor-portal)
+  real host  : https://api.cortensor.app/v1   [replaced by 127.0.0.1 for this test]
+  api format : OpenAI-compatible Portal API
+  credential : CORTENSOR_API_KEY (fake value)
+  model      : oss-20b
+
+A. verdict answered as plain JSON content
+   exchanges: 4  tools offered: ['prior_verdicts', 'read_issue', 'repo_labels', 'search_issues', 'submit_output']
+   result: validated
+
+B. planning phase spent on a tool call
+   exchanges: 8  exchanges offering the four tools: 3
+   tool result sent back: True
+   stats: tool_calls=1 llm_calls=8
+
+C. negative control — model answers through the submit_output function
+   exchanges: 4  result: ProviderError: EMPTY_PROVIDER_RESPONSE: Provider returned no usable entry response after configured retries
+
+  [PASS] preset resolved from OpenMinion — https://api.cortensor.app/v1
+  [PASS] A: request hit /v1/chat/completions with a bearer credential — 4 exchange(s)
+  [PASS] A: plain JSON answer validated into TriageVerdict — Resumed threads replay the previous turn's tool calls.
+  [PASS] B: the payload carried all four read-only tools — ['prior_verdicts', 'read_issue', 'repo_labels', 'search_issues']
+  [PASS] B: the requested tool ran and its result went back to the model — 8 exchange(s)
+  [PASS] B: the run counted the tool call — tool_calls=1
+  [PASS] C: a submit_output function answer does not complete the turn — ProviderError: EMPTY_PROVIDER_RESPONSE: Provider returned no usable entry response after configured retries
+
+elapsed: A 4.29s / B 1.78s / C 3.67s
+RESULT: PASS — the Cortensor Portal OpenAI-compatible route works end to end

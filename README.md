@@ -69,7 +69,7 @@ rubric to a file or a command in this repository.
 | --- | --- |
 | Reads the repo's label vocabulary and newest open issues over plain REST | app code |
 | One structured verdict per issue, schema-validated | `Agent(output_type=TriageVerdict)` |
-| Repository tools the model may call (labels, issue search, earlier verdicts) | `@tool(min_scope="READ_ONLY")` |
+| Repository tools offered on a normal turn: labels, issue search, earlier verdicts — see [docs/CORTENSOR.md](docs/CORTENSOR.md) for why a structured-output turn sees only `submit_output` | `@tool(min_scope="READ_ONLY")` |
 | Second opinion on suspected duplicates, bounded by a deadline | `subagent(parent, timeout_seconds=…)` |
 | Optional write-back of the "ask the reporter" comment, behind an operator gate | `agent.run(approval_callback=…)` |
 | Durable per-issue context across runs | `Agent(session_id=…)`, `runs/state.json` |
@@ -103,6 +103,11 @@ python -m triage_minion.cli --repo openminion/openminion --limit 3
 `openminion setup` writes `.openminion/agents.json` in the current directory; the
 CLI picks it up automatically. A `.env` file in the repository root is loaded if
 present (see `.env.example`).
+
+**Cortensor Portal** is one of OpenMinion's built-in presets (OpenAI-compatible,
+`https://api.cortensor.app/v1`, model `oss-20b`), so no code change is needed:
+[`docs/CORTENSOR.md`](docs/CORTENSOR.md) has the exact configuration, the two
+provider traps we measured, and what is verified without a key.
 
 ## Usage
 
@@ -145,23 +150,26 @@ scripts/
   probe_structured.py   minimal reproduction of the structured-output behaviour
   probe_turn.py         minimal one-turn SDK smoke test
   probe_retry_layers.py offline 413 mock: counts the transport attempts one turn makes
+  prove_cortensor_route.py  the Cortensor Portal (OpenAI-compatible) route, local fake router
 docs/
   BUILDING_BLOCKS_TESTED.md
+  CORTENSOR.md
   WHAT_WE_LEARNED.md
   FINDINGS_RAW.md
 ```
 
 ## Tests
 
-Eighteen offline tests cover the parts that do not need a model: schema aliases and
+Twenty offline tests cover the parts that do not need a model: schema aliases and
 severity normalisation, JSON extraction from a prefixed reply, gap-filling from
 labels, PR filtering in the GitHub parser, idempotency, the session-id rule, label
-pagination, Retry-After handling, request counting, run totals, and Markdown table
-escaping.
+pagination, Retry-After handling, request counting, run totals, Markdown table
+escaping, and the tool wiring of the verdict turn (`--no-tools` turns it off).
 
 ```bash
-python -m unittest discover -s tests        # 18 tests, no network, no key
-bash scripts/verify-offline.sh              # both offline checks; exit 0 = all good
+python -m unittest discover -s tests        # 20 tests, no network, no key
+bash scripts/verify-offline.sh              # four offline checks; exit 0 = all good
+python scripts/prove_cortensor_route.py     # the Cortensor Portal route, against a local fake router
 openminion doctor --check-turn              # one real model turn through your provider
 ```
 

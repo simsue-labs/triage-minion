@@ -161,6 +161,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--refresh", action="store_true", help="re-triage issues even if unchanged")
     parser.add_argument("--no-duplicates", action="store_true", help="skip the duplicate-detective subagent")
     parser.add_argument(
+        "--no-tools",
+        action="store_true",
+        help="give the verdict turn no tools (one-shot; cheaper, but the model cannot check labels or search)",
+    )
+    parser.add_argument(
         "--apply-comments",
         action="store_true",
         help="post the prepared question on GitHub (approval-gated)",
@@ -209,6 +214,7 @@ def main(argv: list[str] | None = None) -> int:
         config_path=config_path,
         model=args.model,
         session_id=args.session,
+        use_tools=not args.no_tools,
     )
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
