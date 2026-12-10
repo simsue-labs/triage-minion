@@ -1,5 +1,28 @@
 # TriageMinion
 
+**Problem** — An open-source maintainer's triage queue is where reports rot: no severity, no
+area, duplicates never noticed, and the one question that would unblock the reporter is never
+asked. An LLM agent can draft that verdict, but an agent that reads issues, calls tools and posts
+comments is exactly the one you cannot leave unsupervised.
+
+**What it does** — TriageMinion runs on the OpenMinion 0.1 SDK and writes one schema-validated
+verdict per issue (category, severity, area, summary, labels, suspected duplicates, the one
+question to ask), a bounded duplicate-detective subagent, an approval gate before any comment is
+posted, an idempotent state file so a schedule only triages what changed, and the cost of the run
+in the manifest.
+
+**Evidence** — 22 offline tests and CI green with no API key; a live run against
+`openminion/openminion` checked in under `runs/`; and five SDK defects reproduced by one script
+and written up with expected/actual in [`docs/ADDENDUM-2026-12-11.md`](docs/ADDENDUM-2026-12-11.md).
+
+**60-second check** (needs Python 3.10+ and no key, no network beyond PyPI):
+
+```bash
+git clone https://github.com/simsue-labs/triage-minion && cd triage-minion
+python3 -m venv .venv && .venv/bin/pip install -e . && PYTHON=.venv/bin/python bash scripts/verify-offline.sh
+# -> ALL OFFLINE CHECKS PASSED   (22 tests + five reproductions + the Cortensor Portal route proof)
+```
+
 A small, repeatable **GitHub issue-triage agent** built on the
 [OpenMinion 0.1 Python SDK](https://github.com/openminion/openminion).
 
@@ -11,7 +34,7 @@ and produces a Markdown triage report plus a JSON manifest with the cost of the
 run. A second run only triages what changed — the state file makes the workflow
 idempotent, so it can sit on a schedule.
 
-Built for **Cortensor Hackathon #5** (INC-016); CI runs the offline suite on every push (`18 tests`). See
+Built for **Cortensor Hackathon #5** (INC-016); CI runs the offline suite on every push (`22 tests`). See
 [`docs/BUILDING_BLOCKS_TESTED.md`](docs/BUILDING_BLOCKS_TESTED.md) and
 [`docs/WHAT_WE_LEARNED.md`](docs/WHAT_WE_LEARNED.md) for what the SDK did well
 and where it hurt.
