@@ -160,6 +160,22 @@ sentinel `none` and otherwise claims a concurrent change; selection is name-base
 `match` itself is missing from the documented `openminion skill` surface; and a container whose
 uid has no passwd entry cannot write skills at all (`UNKNOWN: 'getpwuid(): uid not found'`).
 
+## 10. Tasks (scheduled tasks)
+
+**Used:** `openminion schedule create|status` with `--cron`, `--every-ms` and `--at`;
+`openminion tasks list`; the `task.schedule` tool contract it resolves through.
+
+**Worked:** the schedule is validated and the failure is typed ("Invalid schedule: cron expr must
+have 5 or 6 fields", exit 1). A create reports the task id, schedule, dedup flag and the
+scheduler's live state — `unreachable` with `reason: daemon_unreachable`, the check command and
+"runs will only execute while the OpenMinion daemon is running" — which is the failure a scheduled
+job usually hides until the first missed run.
+
+**Rough:** a one-shot `--at` in the past is accepted as an **active** task (`next` six years
+behind, `last=-`) and never fires; the `--cron` help says 5 fields while the parser accepts 5 or
+6; `deduped: true` does not say what it adopted. Detail in
+[`ADDENDUM-2026-12-11.md`](ADDENDUM-2026-12-11.md) §16.
+
 ## Summary
 
 | Block | Exercised | Verdict |
@@ -173,3 +189,4 @@ uid has no passwd entry cannot write skills at all (`UNKNOWN: 'getpwuid(): uid n
 | Diagnostics | yes | best-in-class onboarding, misleading on 413 |
 | Providers | partly | Portal not testable without access |
 | Skills | yes | strong governance model, hard to discover: sentinel `none`, name-based selection, two CLIs |
+| Tasks (scheduled) | yes | honest scheduler-state reporting; past one-shot accepted as active |
