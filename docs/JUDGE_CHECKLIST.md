@@ -4,7 +4,8 @@ The rubric is working functionality 25%, meaningful OpenMinion SDK usage 20%, re
 demo quality 20%, building-block findings and improvement feedback 25%, relevance to Cortensor
 builder workflows 10%, plus a bonus for an original, reproducible bug report with a substantive fix
 that the team acknowledged. This file maps each item to something in the repository you can run or
-open, so nothing here has to be taken on trust.
+open, so nothing here has to be taken on trust. A frozen snapshot of the submission is tagged
+[`v0.1.0`](https://github.com/simsue-labs/triage-minion/releases/tag/v0.1.0).
 
 ## Working functionality (25%)
 
