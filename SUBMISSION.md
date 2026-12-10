@@ -93,3 +93,29 @@ second run, and the three highest-value SDK findings.
    8k-TPM free tier before the user's prompt is even added.
 8. Cortensor Portal's hosted compatibility routes do not expose tool calling,
    which limits the "encouraged hosted path" for tool-using agents.
+
+## Follow-up session, 2026-12-10 (same wheel: configuration and retry layers)
+
+9. `config init` writes a project-scoped config without saying so: it prints the path, never the
+   scope word, while the README describes `~/.openminion/agents.json`.
+10. An unsupported key under `agents.<id>` is dropped silently — no warning, and the effective
+    state is identical to omitting the key. The supported per-agent model key is
+    `provider_config_overrides.model`, and no documentation or shipped example promises the shorter
+    `agents.<id>.model` spelling. Filed as
+    [openminion/openminion#1075](https://github.com/openminion/openminion/issues/1075) and corrected
+    there after maintainer triage: the first report framed it as a broken documented feature, which
+    it is not. Two measured gaps remain — the silent drop, and a wrong value type on a supported key
+    (`provider: 123`) escaping as `AttributeError: 'int' object has no attribute 'strip'` instead of
+    `ConfigError`. No patch was opened: the maintainer asked for a bounded proposal through the
+    existing parser owner first.
+11. `OPENMINION_HOME` must be the project root, not the `.openminion` directory, or the manager
+    looks for `.../.openminion/.openminion/agents.json`.
+12. A structurally non-transient 413 is retried at two layers: three transport attempts
+    (`modules/llm` `RetryConfig`) inside each of three provider-call attempts
+    (`runtime.provider_retry_max_attempts`), nine identical over-budget requests measured for a
+    single `run` ([openminion/openminion#1074](https://github.com/openminion/openminion/issues/1074)).
+    The request is never resized, the final message keeps the provider request id but cuts the TPM
+    numbers at ~180 characters, and no per-attempt record reaches the log.
+
+Commands and tables for 9-12: `docs/ADDENDUM-2026-12-10.md`. The retry harness is
+`scripts/probe_retry_layers.py` — no API key, nothing beyond a localhost endpoint.
