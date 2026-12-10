@@ -204,3 +204,10 @@ measured rather than asserted.
 Tests: 18 → **20** (the verdict turn's tool wiring in both directions).
 `bash scripts/verify-offline.sh` now runs four checks (unit, retry probe, skills
 probe, Cortensor route) and still ends in `ALL OFFLINE CHECKS PASSED`.
+
+
+A live run on the new code path: `runs/20261210T210856Z/` (openminion/openminion #1084, free-tier Groq
+model, 2 LLM calls, `github_calls: 2`, `totals` present). Passing the tools to the verdict turn did
+not change the live behaviour, because the SDK filters them out while `output_type` is set — the
+manifest is committed so that claim can be checked rather than assumed. A clean clone of `bc897d0e`
+reproduces all four offline checks (`ALL OFFLINE CHECKS PASSED`), including the Cortensor route.

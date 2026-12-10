@@ -1,0 +1,1 @@
+{"issue_number": 1084, "category": "bug", "severity": "low", "area": "unknown", "summary": "brain: resumed thread replays earlier tool calls after that turn's final answer (0.1.25, dev)", "needs_info": false, "missing_info_question": "", "possible_duplicates": [], "suggested_labels": ["area:brain", "bug"], "confidence": 0.5}
