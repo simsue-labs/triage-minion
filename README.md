@@ -137,12 +137,14 @@ docs/
 
 ## Tests
 
-Eleven offline tests cover the parts that do not need a model: schema aliases and
+Eighteen offline tests cover the parts that do not need a model: schema aliases and
 severity normalisation, JSON extraction from a prefixed reply, gap-filling from
-labels, PR filtering in the GitHub parser, idempotency, and the session-id rule.
+labels, PR filtering in the GitHub parser, idempotency, the session-id rule, label
+pagination, Retry-After handling, request counting, run totals, and Markdown table
+escaping.
 
 ```bash
-python -m unittest discover -s tests        # 11 tests, no network, no key
+python -m unittest discover -s tests        # 18 tests, no network, no key
 bash scripts/verify-offline.sh              # both offline checks; exit 0 = all good
 openminion doctor --check-turn              # one real model turn through your provider
 ```
