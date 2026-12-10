@@ -110,6 +110,7 @@ src/triage_minion/
 scripts/
   probe_structured.py   minimal reproduction of the structured-output behaviour
   probe_turn.py         minimal one-turn SDK smoke test
+  probe_retry_layers.py offline 413 mock: counts the transport attempts one turn makes
 docs/
   BUILDING_BLOCKS_TESTED.md
   WHAT_WE_LEARNED.md
