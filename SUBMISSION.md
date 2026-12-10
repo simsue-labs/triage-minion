@@ -158,6 +158,9 @@ defects in `src/triage_minion/github.py` and are fixed here:
    backoff remains the fallback when neither header is present.
 3. **`github_calls` counted only successful responses.** The manifest's request budget now counts
    attempts, so a retried or paginated call is visible as the request it was.
+4. **No run totals.** The manifest listed per-issue counters only, so the cost of a run had to be
+   summed by hand. `sum_stats()` adds them once, the manifest carries `totals`, and the report
+   prints a `cost:` line (LLM calls, in/out tokens, tool calls).
 
-Tests: 11 → **15** (`python -m unittest discover -s tests`), with pagination, `Retry-After: 0`
+Tests: 11 → **16** (`python -m unittest discover -s tests`), with pagination, `Retry-After: 0`
 and the rate-limit cap covered offline. `bash scripts/verify-offline.sh` still passes.

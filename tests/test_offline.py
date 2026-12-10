@@ -219,3 +219,18 @@ class GitHubClientTests(unittest.TestCase):
             client.labels("o/r")
 
         self.assertEqual(client.calls, 2)
+
+    def test_run_totals_sum_per_issue_stats(self):
+        from triage_minion.report import sum_stats
+
+        rows = [
+            {"stats": {"llm_calls": 3, "tool_calls": 1, "input_tokens": 100, "output_tokens": 20, "duration_ms": 500, "retries": 1}},
+            {"stats": {"llm_calls": 2, "tool_calls": 0, "input_tokens": 50, "output_tokens": 10, "duration_ms": 400}},
+        ]
+        totals = sum_stats(rows)
+        self.assertEqual(totals["llm_calls"], 5)
+        self.assertEqual(totals["input_tokens"], 150)
+        self.assertEqual(totals["output_tokens"], 30)
+        self.assertEqual(totals["tool_calls"], 1)
+        self.assertEqual(totals["duration_ms"], 900)
+        self.assertEqual(totals["retries"], 1)

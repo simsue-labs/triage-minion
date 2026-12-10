@@ -9,6 +9,25 @@ from pathlib import Path
 from .github import Issue
 from .models import DuplicateCheck, TriageVerdict
 
+_COUNTERS = ("llm_calls", "tool_calls", "input_tokens", "output_tokens", "duration_ms", "retries")
+
+
+def sum_stats(rows: list[dict]) -> dict[str, int]:
+    """Per-run totals over the per-issue stat dicts.
+
+    The manifest used to carry only a list of per-issue counters, so the cost of
+    a run had to be summed by hand (or by a reader that guessed the keys). This
+    is the one place that adds them up; missing keys count as 0.
+    """
+    totals = {key: 0 for key in _COUNTERS}
+    for row in rows:
+        stats = row.get("stats") or {}
+        for key in _COUNTERS:
+            value = stats.get(key, 0)
+            if isinstance(value, (int, float)):
+                totals[key] += int(value)
+    return totals
+
 
 def render_report(
     *,
@@ -19,6 +38,7 @@ def render_report(
     applied: list[str],
 ) -> str:
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    totals = sum_stats(rows)
     lines = [
         f"# Triage report — {repo}",
         "",
@@ -26,6 +46,11 @@ def render_report(
         f"- model: `{model}`",
         f"- issues triaged: **{len(rows)}**",
         f"- write-backs: {', '.join(applied) if applied else 'none (dry run)'}",
+        (
+            f"- cost: {totals['llm_calls']} LLM calls, "
+            f"{totals['input_tokens']} in / {totals['output_tokens']} out tokens, "
+            f"{totals['tool_calls']} tool calls"
+        ),
         "",
         "| Issue | Category | Severity | Area | Needs info | Suggested labels |",
         "| --- | --- | --- | --- | --- | --- |",

@@ -24,7 +24,7 @@ from . import __version__
 from .agent import TriageAgent
 from .github import GitHubClient, token_from_env
 from .models import TriageVerdict
-from .report import render_report, write_jsonl, write_manifest
+from .report import render_report, sum_stats, write_jsonl, write_manifest
 from .tools import TriageContext
 
 
@@ -284,6 +284,7 @@ def main(argv: list[str] | None = None) -> int:
             "github_calls": client.calls,
             "elapsed_s": round(time.monotonic() - started, 1),
             "applied": applied,
+            "totals": sum_stats(rows),
             "stats": [row["stats"] for row in rows],
         },
     )
