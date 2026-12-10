@@ -57,7 +57,7 @@ second run, and the three highest-value SDK findings.
 - [x] Short explanation of the OpenMinion SDK workflow (above and in README)
 - [x] One working example with real run artifacts in `runs/`
 - [x] 1–5 minute demo video (`demo/video/triage-minion-demo.mp4`, 2:30)
-- [x] `docs/BUILDING_BLOCKS_TESTED.md` — eight building blocks, what worked, what did not
+- [x] `docs/BUILDING_BLOCKS_TESTED.md` — nine building blocks (the ninth is skills), what worked, what did not
 - [x] `docs/WHAT_WE_LEARNED.md` — eight reproducible findings with file references
 - [x] Pull request to the dedicated Hackathon #5 repository — the repository URL
       has not been published on the hackathon page as of 2026-12-05; the submission
@@ -119,3 +119,23 @@ second run, and the three highest-value SDK findings.
 
 Commands and tables for 9-12: `docs/ADDENDUM-2026-12-10.md`. The retry harness is
 `scripts/probe_retry_layers.py` — no API key, nothing beyond a localhost endpoint.
+
+
+## Follow-up session, 2026-12-11 (same wheel: the skills block)
+
+The one block the first two sessions did not exercise — skills (authoring, ingest, admission,
+selection) — was tested in a throwaway home root with no model and no network. Five rough edges
+reproduce from one script, `scripts/probe_skill_admission.py`:
+
+1. a staged version is `NOT_FOUND` to `skill show`/`validate` while `skill list` prints it;
+2. the first `admit` accepts only the undocumented sentinel `--expected-active-version-hash none`
+   and otherwise reports `SKILL_ACTIVE_VERSION_CONFLICT` — "the active version changed" — when no
+   version ever existed;
+3. selection is name-based: a paraphrase returns `matches: []`, and without `applies_to.intents`
+   in front matter only an intent containing the skill's own name scores;
+4. `match` (and `snippet`, `lint`) exist only in `python -m openminion.modules.skill`, not in the
+   documented `openminion skill` surface;
+5. in a container whose uid has no passwd entry, every skill write fails with
+   `UNKNOWN: 'getpwuid(): uid not found: 1000'`.
+
+Detail, commands and suggested fixes: `docs/ADDENDUM-2026-12-11.md`.

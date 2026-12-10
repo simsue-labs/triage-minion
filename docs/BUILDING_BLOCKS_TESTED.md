@@ -133,7 +133,6 @@ numbers cut off by the SDK's own truncation. A fresh user reads that as "my
 request is too big", not "you are rate limited for 60 seconds".
 
 ## 8. Providers (Cortensor Portal vs. OpenAI-compatible)
-
 **Used:** `openminion setup --provider groq --model …`; `setup --list-providers`.
 
 **Notes for Cortensor:** the provider catalogue has `cortensor-portal`
@@ -142,6 +141,24 @@ builder and, per Cortensor's own docs, tool/function calling is **not** exposed
 on the hosted compatibility routes. An agent like this one needs tool calls, so
 Portal would currently be a text-only model behind our tools rather than a
 tool-calling model — worth knowing before a builder plans around it.
+
+## 9. Skills (authoring, admission, selection)
+
+**Used:** `openminion skill ingest / admit / list / show / validate / test`, the module CLI
+`python -m openminion.modules.skill match|snippet`, and `SkillPackage.applies_to`. Full repro:
+[`ADDENDUM-2026-12-11.md`](ADDENDUM-2026-12-11.md) and `scripts/probe_skill_admission.py`.
+
+**Worked:** the authouring format is plain Markdown plus front matter, `ingest` reports what it
+staged, and the admission record keeps who admitted what, with which check and which evidence —
+governance we did not expect from a 0.1 SDK. `skill test` gives a portable-conformance verdict
+and a `harness:<path>:n/n` ref that admission accepts as evidence.
+
+**Rough:** five rough edges, all reproduced in one script run. A staged version is `NOT_FOUND`
+to `show`/`validate` while `list` prints it; the first `admit` only accepts the undocumented
+sentinel `none` and otherwise claims a concurrent change; selection is name-based unless
+`applies_to.intents` is declared, and an unmatched intent returns `matches: []` with no reason;
+`match` itself is missing from the documented `openminion skill` surface; and a container whose
+uid has no passwd entry cannot write skills at all (`UNKNOWN: 'getpwuid(): uid not found'`).
 
 ## Summary
 
@@ -155,3 +172,4 @@ tool-calling model — worth knowing before a builder plans around it.
 | Delegation | yes | usable, deadline-bounded |
 | Diagnostics | yes | best-in-class onboarding, misleading on 413 |
 | Providers | partly | Portal not testable without access |
+| Skills | yes | strong governance model, hard to discover: sentinel `none`, name-based selection, two CLIs |
