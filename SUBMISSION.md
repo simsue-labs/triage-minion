@@ -164,3 +164,11 @@ defects in `src/triage_minion/github.py` and are fixed here:
 
 Tests: 11 → **16** (`python -m unittest discover -s tests`), with pagination, `Retry-After: 0`
 and the rate-limit cap covered offline. `bash scripts/verify-offline.sh` still passes.
+
+### Post-refactor live run, 2026-12-11
+
+The refactored client was run against the live API and a free-tier model, not only against mocks:
+`openminion/openminion` #1082, one verdict in 2 LLM calls / 52 s, `github_calls: 2`, and the new
+`totals` block present in `runs/20261210T180858Z/manifest.json` (`retries: 1` — the run hit one
+transient GitHub response and the new header-aware retry absorbed it). Report:
+`runs/20261210T180858Z/report.md`.

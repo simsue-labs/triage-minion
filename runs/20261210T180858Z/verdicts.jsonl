@@ -1,0 +1,1 @@
+{"issue_number": 1082, "category": "feature", "severity": "medium", "area": "unknown", "summary": "cli: add a local openminion docs reader (index, show, search, path)", "needs_info": false, "missing_info_question": "", "possible_duplicates": [], "suggested_labels": ["enhancement", "cli", "documentation"], "confidence": 0.5}

@@ -1,81 +1,22 @@
 {
-  "openminion/openminion#990": {
-    "updated_at": "2026-12-04T10:45:50Z",
+  "openminion/openminion#1082": {
+    "updated_at": "2026-12-10T14:50:30Z",
     "verdict": {
-      "issue_number": 990,
-      "category": "bug",
-      "severity": "high",
-      "area": "sdk",
-      "summary": "Agent._run_once raises AgentOutputValidationError before constructing AgentRunResult, so failed output validation obscures the turn's stats, run_id, session_id, and metadata even though the provider turn was billed. Fix should surface turn metadata/stats on the exception or re …",
-      "needs_info": false,
-      "missing_info_question": "",
-      "possible_duplicates": [],
-      "suggested_labels": [
-        "bug",
-        "area:sdk",
-        "status:contributor-in-progress"
-      ],
-      "confidence": 0.5
-    },
-    "triaged_at": "2026-12-05T04:31:11+00:00"
-  },
-  "openminion/openminion#979": {
-    "updated_at": "2026-12-04T01:46:55Z",
-    "verdict": {
-      "issue_number": 979,
+      "issue_number": 1082,
       "category": "feature",
-      "severity": "low",
+      "severity": "medium",
       "area": "unknown",
-      "summary": "Enhancement to print the existing `openminion tools schema <tool>` command in human-facing output (tools run stderr, TUI tool row, and openminion run text) only when the reason is tool_arg_validation_failed, leaving model-facing errors and public schemas unchanged.",
+      "summary": "cli: add a local openminion docs reader (index, show, search, path)",
       "needs_info": false,
       "missing_info_question": "",
       "possible_duplicates": [],
       "suggested_labels": [
         "enhancement",
-        "area:tools",
-        "area:cli"
-      ],
-      "confidence": 0.9
-    },
-    "triaged_at": "2026-12-05T04:29:17+00:00"
-  },
-  "openminion/openminion#976": {
-    "updated_at": "2026-12-04T01:46:07Z",
-    "verdict": {
-      "issue_number": 976,
-      "category": "bug",
-      "severity": "medium",
-      "area": "cli",
-      "summary": "`setup --provider ... --no-chat` writes `./.openminion/agents.json`; getting-started.md says `~/.openminion/agents.json`",
-      "needs_info": false,
-      "missing_info_question": "",
-      "possible_duplicates": [],
-      "suggested_labels": [
-        "bug",
-        "documentation",
-        "area:cli"
+        "cli",
+        "documentation"
       ],
       "confidence": 0.5
     },
-    "triaged_at": "2026-12-05T04:48:30+00:00"
-  },
-  "openminion/openminion#973": {
-    "updated_at": "2026-12-04T01:48:06Z",
-    "verdict": {
-      "issue_number": 973,
-      "category": "bug",
-      "severity": "blocker",
-      "area": "sdk",
-      "summary": "Agent shared-runtime Handoff/subagent fails with ToolRuntimeError when sharing a @tool function",
-      "needs_info": false,
-      "missing_info_question": "",
-      "possible_duplicates": [],
-      "suggested_labels": [
-        "bug",
-        "area:sdk"
-      ],
-      "confidence": 0.5
-    },
-    "triaged_at": "2026-12-05T04:50:38+00:00"
+    "triaged_at": "2026-12-10T18:11:14+00:00"
   }
 }
