@@ -23,6 +23,8 @@ python3 -m venv .venv && .venv/bin/pip install -e . && PYTHON=.venv/bin/python b
 # -> ALL OFFLINE CHECKS PASSED   (22 tests + five reproductions + the Cortensor Portal route proof)
 ```
 
+Forty seconds of that, on video: https://simsue-labs.github.io/triage-minion/demo/video/triage-minion-60s.mp4
+
 A small, repeatable **GitHub issue-triage agent** built on the
 [OpenMinion 0.1 Python SDK](https://github.com/openminion/openminion).
 
