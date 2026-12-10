@@ -4,8 +4,8 @@
 #   ./scripts/verify-offline.sh
 #   PYTHON=/path/to/venv/bin/python ./scripts/verify-offline.sh
 #
-# Exit code 0 means: the offline unit tests pass, the skills probe reproduces the five
-# findings in docs/ADDENDUM-2026-12-11.md, and the Cortensor Portal route proof passes. The retry-layer probe (docs/ADDENDUM-2026-12-10.md
+# Exit code 0 means: the offline unit tests pass, the skills probe reproduces the five skills
+# findings and the tasks probe the three schedule findings in docs/ADDENDUM-2026-12-11.md, and the Cortensor Portal route proof passes. The retry-layer probe (docs/ADDENDUM-2026-12-10.md
 # section 12) needs the `openminion` console script and is skipped when only the module is
 # installed.
 set -uo pipefail
@@ -15,7 +15,7 @@ fail=0
 say() { printf '%s\n' "$*"; }
 have_module() { "$PYTHON" -c "import openminion" >/dev/null 2>&1; }
 
-say "== 1/4 unit tests (no model, no network)"
+say "== 1/5 unit tests (no model, no network)"
 # The package lives under src/; no install needed to run the suite.
 if PYTHONPATH="${PYTHONPATH:+$PYTHONPATH:}src" "$PYTHON" -m unittest discover -s tests -q; then
   say "PASS unit tests"
@@ -25,7 +25,7 @@ else
 fi
 
 say
-say "== 2/4 retry-layer probe (local 413 mock, needs the openminion console script)"
+say "== 2/5 retry-layer probe (local 413 mock, needs the openminion console script)"
 if ! command -v openminion >/dev/null 2>&1; then
   say "SKIP probe: the openminion console script is not on PATH (pip install openminion==0.1.25)"
 else
@@ -40,7 +40,7 @@ else
 fi
 
 say
-say "== 3/4 skills probe (throwaway home root, needs the openminion module)"
+say "== 3/5 skills probe (throwaway home root, needs the openminion module)"
 if ! have_module; then
   say "SKIP probe: the openminion module is not importable by $PYTHON (pip install openminion==0.1.25)"
 else
@@ -55,7 +55,7 @@ else
 fi
 
 say
-say "== 4/4 Cortensor Portal route (OpenAI-compatible, local fake router, needs the openminion module)"
+say "== 4/5 Cortensor Portal route (OpenAI-compatible, local fake router, needs the openminion module)"
 if ! have_module; then
   say "SKIP proof: the openminion module is not importable by $PYTHON"
 else
@@ -65,6 +65,21 @@ else
     say "PASS proof: the Cortensor Portal route answers and validates (see docs/CORTENSOR.md)"
   else
     say "FAIL proof: the Cortensor Portal route checks did not all pass"
+    fail=1
+  fi
+fi
+
+say
+say "== 5/5 tasks / schedule probe (throwaway home root, needs the openminion module)"
+if ! have_module; then
+  say "SKIP probe: the openminion module is not importable by $PYTHON (pip install openminion==0.1.25)"
+else
+  task_output="$("$PYTHON" scripts/probe_tasks_schedule.py 2>&1)"
+  printf '%s\n' "$task_output" | grep -E "^  \[(16a|16b|16c)\]" | head -n 8
+  if printf '%s\n' "$task_output" | grep -q "RESULT: PASS"; then
+    say "PASS probe: the tasks findings reproduced (see docs/ADDENDUM-2026-12-11.md)"
+  else
+    say "FAIL probe: the tasks findings did not reproduce"
     fail=1
   fi
 fi

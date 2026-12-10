@@ -12,15 +12,16 @@ posted, an idempotent state file so a schedule only triages what changed, and th
 in the manifest.
 
 **Evidence** — 22 offline tests and CI green with no API key; a live run against
-`openminion/openminion` checked in under `runs/`; and five SDK defects reproduced by one script
-and written up with expected/actual in [`docs/ADDENDUM-2026-12-11.md`](docs/ADDENDUM-2026-12-11.md).
+`openminion/openminion` checked in under `runs/`; and six numbered SDK defects (#11–#15 in the
+skills block, #16 in the tasks/schedule block) reproduced by two probes and written up with
+expected/actual in [`docs/ADDENDUM-2026-12-11.md`](docs/ADDENDUM-2026-12-11.md).
 
 **60-second check** (needs Python 3.10+ and no key, no network beyond PyPI):
 
 ```bash
 git clone https://github.com/simsue-labs/triage-minion && cd triage-minion
 python3 -m venv .venv && .venv/bin/pip install -e . && PYTHON=.venv/bin/python bash scripts/verify-offline.sh
-# -> ALL OFFLINE CHECKS PASSED   (22 tests + five reproductions + the Cortensor Portal route proof)
+# -> ALL OFFLINE CHECKS PASSED   (22 tests + six reproductions + the Cortensor Portal route proof)
 ```
 
 Forty seconds of that, on video: https://simsue-labs.github.io/triage-minion/demo/video/triage-minion-60s.mp4
