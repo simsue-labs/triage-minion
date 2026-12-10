@@ -89,13 +89,22 @@ def publish_turn(
     model: str | None,
     approval: str,
 ) -> bool:
-    """Ask the agent to post the prepared question through a guarded write tool."""
+    """Ask the agent to post the prepared question through a guarded write tool.
+
+    The return value says whether the comment actually went out. It is set by the
+    tool itself, not inferred from the model's closing text: a denied approval or
+    a tool that never ran must not be reported as posted, and a comment that did
+    go out must not be hidden because the model phrased its summary differently.
+    """
     from openminion import tool
+
+    sent: dict[str, int] = {}
 
     @tool(dangerous=True, name="post_triage_comment")
     def post_triage_comment(number: int, body: str) -> str:
         """Post a triage comment on one GitHub issue (external write)."""
         client.comment(repo, int(number), str(body))
+        sent["issue"] = int(number)
         return f"posted comment on #{number}"
 
     kwargs: dict[str, Any] = {
@@ -119,7 +128,7 @@ def publish_turn(
             timeout_seconds=180,
             approval_callback=make_approval(approval),
         )
-    return "posted" in result.text.lower()
+    return "issue" in sent
 
 
 def _fill_gaps(verdict: TriageVerdict, issue: object, labels: list[str]) -> None:

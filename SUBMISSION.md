@@ -206,6 +206,11 @@ Tests: 18 → **20** (the verdict turn's tool wiring in both directions).
 probe, Cortensor route) and still ends in `ALL OFFLINE CHECKS PASSED`.
 
 
+One more defect fixed on the same pass: `publish_turn` decided "the comment was posted" by looking
+for the word *posted* in the model's closing text, so a comment that really went out was reported as
+not applied when the model phrased its summary differently, and a denied approval could be recorded
+as a post. The write tool now records that it ran, and the caller reads that. Tests 20 → **22**.
+
 A live run on the new code path: `runs/20261210T210856Z/` (openminion/openminion #1084, free-tier Groq
 model, 2 LLM calls, `github_calls: 2`, `totals` present). Passing the tools to the verdict turn did
 not change the live behaviour, because the SDK filters them out while `output_type` is set — the

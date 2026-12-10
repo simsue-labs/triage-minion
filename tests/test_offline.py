@@ -353,3 +353,56 @@ class VerdictTurnToolTests(unittest.TestCase):
     def test_no_tools_flag_reproduces_the_one_shot_turn(self) -> None:
         seen = self._run(use_tools=False)
         self.assertEqual(seen["tools"], [])
+
+
+class WriteBackResultTests(unittest.TestCase):
+    """The write-back result must come from the tool, not from the model's prose."""
+
+    def _run(self, *, executes: bool, text: str) -> bool:
+        from triage_minion import cli as cli_module
+        from triage_minion.models import TriageVerdict
+
+        posted: list[tuple[int, str]] = []
+
+        class FakeClient:
+            def comment(self, repo, number, body):
+                posted.append((number, body))
+
+        class FakeAgent:
+            def __init__(self, **kwargs):
+                self.kwargs = kwargs
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def run(self, *a, **k):
+                if executes:
+                    self.kwargs["tools"][0](7, "which version?")
+                return mock.Mock(text=text)
+
+        verdict = TriageVerdict.model_validate(
+            {"category": "bug", "summary": "s", "needs_info": True, "missing_info_question": "which version?"}
+        )
+        verdict.issue_number = 7
+        original = cli_module.Agent
+        cli_module.Agent = FakeAgent  # type: ignore[assignment]
+        try:
+            return cli_module.publish_turn(
+                repo="owner/repo",
+                verdict=verdict,
+                client=FakeClient(),  # type: ignore[arg-type]
+                config_path=None,
+                model=None,
+                approval="allow",
+            )
+        finally:
+            cli_module.Agent = original  # type: ignore[assignment]
+
+    def test_a_posted_comment_counts_even_when_the_summary_says_nothing(self) -> None:
+        self.assertTrue(self._run(executes=True, text="Done."))
+
+    def test_model_claiming_it_posted_does_not_count_when_the_tool_never_ran(self) -> None:
+        self.assertFalse(self._run(executes=False, text="posted comment on #7"))

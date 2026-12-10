@@ -160,14 +160,15 @@ docs/
 
 ## Tests
 
-Twenty offline tests cover the parts that do not need a model: schema aliases and
+Twenty-two offline tests cover the parts that do not need a model: schema aliases and
 severity normalisation, JSON extraction from a prefixed reply, gap-filling from
 labels, PR filtering in the GitHub parser, idempotency, the session-id rule, label
 pagination, Retry-After handling, request counting, run totals, Markdown table
-escaping, and the tool wiring of the verdict turn (`--no-tools` turns it off).
+escaping, the tool wiring of the verdict turn (`--no-tools` turns it off), and the write-back
+result (it is reported from the tool that ran, not from the model's closing sentence).
 
 ```bash
-python -m unittest discover -s tests        # 20 tests, no network, no key
+python -m unittest discover -s tests        # 22 tests, no network, no key
 bash scripts/verify-offline.sh              # four offline checks; exit 0 = all good
 python scripts/prove_cortensor_route.py     # the Cortensor Portal route, against a local fake router
 openminion doctor --check-turn              # one real model turn through your provider
