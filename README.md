@@ -29,6 +29,11 @@ TriageMinion 0.1.0 — openminion/openminion
 report: runs/20261205T044624Z/report.md
 ```
 
+## Where to check the claims
+
+[`docs/JUDGE_CHECKLIST.md`](docs/JUDGE_CHECKLIST.md) maps each part of the Cortensor Hackathon #5
+rubric to a file or a command in this repository.
+
 ## What one run does
 
 | Step | OpenMinion surface |
