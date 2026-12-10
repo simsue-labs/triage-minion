@@ -34,6 +34,22 @@ report: runs/20261205T044624Z/report.md
 `demo/video/triage-minion-demo.mp4` (2 min 30 s); [`docs/DEMO.md`](docs/DEMO.md) lists the scenes in
 order so you can jump to the part you care about.
 
+## 60-second quickstart
+
+```bash
+git clone https://github.com/simsue-labs/triage-minion && cd triage-minion
+pip install -e .
+python -m unittest discover -s tests     # 18 offline tests, no key, no network
+```
+
+With a model (free-tier Groq works):
+
+```bash
+openminion setup --provider groq --model openai/gpt-oss-20b --no-chat
+python -m triage_minion.cli --repo openminion/openminion --limit 3
+open runs/<timestamp>/report.md
+```
+
 ## Quick checks
 
 ```bash
