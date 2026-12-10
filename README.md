@@ -125,6 +125,7 @@ labels, PR filtering in the GitHub parser, idempotency, and the session-id rule.
 
 ```bash
 python -m unittest discover -s tests        # 11 tests, no network, no key
+./scripts/verify-offline.sh                 # both offline checks; exit 0 = all good
 openminion doctor --check-turn              # one real model turn through your provider
 ```
 
