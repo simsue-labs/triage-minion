@@ -234,3 +234,52 @@ class GitHubClientTests(unittest.TestCase):
         self.assertEqual(totals["tool_calls"], 1)
         self.assertEqual(totals["duration_ms"], 900)
         self.assertEqual(totals["retries"], 1)
+
+
+class ReportTableTests(unittest.TestCase):
+    def test_pipes_and_newlines_do_not_break_the_table(self):
+        from pathlib import Path
+
+        from triage_minion.models import TriageVerdict
+        from triage_minion.report import render_report
+
+        verdict = TriageVerdict(
+            issue_number=7,
+            category="bug",
+            severity="high",
+            area="cli|core",
+            summary="line1\nline2",
+            suggested_labels=["bug", "area:cli|core"],
+            possible_duplicates=[],
+            confidence=0.5,
+            needs_info=False,
+            missing_info_question="",
+        )
+        rows = [
+            {
+                "issue_number": 7,
+                "title": "crash | on start\nsecond line",
+                "verdict": verdict,
+                "stats": {"llm_calls": 1, "tool_calls": 0, "input_tokens": 1, "output_tokens": 1, "duration_ms": 1, "retries": 0},
+            }
+        ]
+        text = render_report(repo="o/r", run_dir=Path("."), rows=rows, model="m", applied=[])
+        row = [l for l in text.splitlines() if l.startswith("| #7")][0]
+        self.assertEqual(row.count(" | "), 5)        # five column separators, so six cells
+        self.assertIn("crash \\| on start second line", row)
+        self.assertIn("cli\\|core", row)
+
+    def test_missing_stat_keys_do_not_raise(self):
+        from pathlib import Path
+
+        from triage_minion.models import TriageVerdict
+        from triage_minion.report import render_report
+
+        verdict = TriageVerdict(
+            issue_number=1, category="bug", severity="low", area="cli", summary="s",
+            suggested_labels=[], possible_duplicates=[], confidence=0.4, needs_info=False,
+            missing_info_question="",
+        )
+        rows = [{"issue_number": 1, "title": "t", "verdict": verdict, "stats": {"llm_calls": 1}}]
+        text = render_report(repo="o/r", run_dir=Path("."), rows=rows, model="m", applied=[])
+        self.assertIn("cost: 1 LLM calls", text)

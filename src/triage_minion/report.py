@@ -12,6 +12,15 @@ from .models import DuplicateCheck, TriageVerdict
 _COUNTERS = ("llm_calls", "tool_calls", "input_tokens", "output_tokens", "duration_ms", "retries")
 
 
+def _cell(text: object) -> str:
+    """One Markdown table cell: no newlines, pipes escaped.
+
+    An issue title is free text and GitHub allows `|` in it; unescaped, one such
+    title splits the row and shifts every later column.
+    """
+    return " ".join(str(text).split()).replace("|", "\\|")
+
+
 def sum_stats(rows: list[dict]) -> dict[str, int]:
     """Per-run totals over the per-issue stat dicts.
 
@@ -59,8 +68,8 @@ def render_report(
         v: TriageVerdict = row["verdict"]
         labels = ", ".join(v.suggested_labels) if v.suggested_labels else "—"
         lines.append(
-            f"| #{v.issue_number} {row['title']} | {v.category} | {v.severity} | {v.area} | "
-            f"{'yes' if v.needs_info else 'no'} | {labels} |"
+            f"| #{v.issue_number} {_cell(row['title'])} | {_cell(v.category)} | {_cell(v.severity)} | "
+            f"{_cell(v.area)} | {'yes' if v.needs_info else 'no'} | {_cell(labels)} |"
         )
     lines.append("")
     for row in rows:
@@ -83,9 +92,9 @@ def render_report(
             lines += ["", f"**Ask the reporter:** {v.missing_info_question}"]
         lines += [
             "",
-            f"_run cost: {stats['llm_calls']} model calls, {stats['tool_calls']} tool calls, "
-            f"{stats['input_tokens']}+{stats['output_tokens']} tokens, {stats['duration_ms']} ms, "
-            f"{stats['retries']} TPM retries_",
+            f"_run cost: {stats.get('llm_calls', 0)} model calls, {stats.get('tool_calls', 0)} tool calls, "
+            f"{stats.get('input_tokens', 0)}+{stats.get('output_tokens', 0)} tokens, "
+            f"{stats.get('duration_ms', 0)} ms, {stats.get('retries', 0)} TPM retries_",
             "",
         ]
     text = "\n".join(lines) + "\n"
