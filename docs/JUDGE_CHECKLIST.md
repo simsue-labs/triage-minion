@@ -16,7 +16,7 @@ open, so nothing here has to be taken on trust. A frozen snapshot of the submiss
 | Real model-backed runs, not fixtures | `runs/20261205T044624Z/` and `runs/20261205T044946Z/` — report, verdicts and manifest from openminion/openminion #990, #979, #976, #973 |
 | Second runs skip unchanged issues | `runs/state.json`, `cli.py::already_triaged` |
 | The run's cost is reported | `report.md` `cost:` line, `manifest.json` `totals` |
-| Offline tests pass | `python -m unittest discover -s tests` → 22 tests |
+| Offline tests pass | `python -m unittest discover -s tests` → 24 tests |
 
 ## Meaningful OpenMinion SDK usage (20%)
 

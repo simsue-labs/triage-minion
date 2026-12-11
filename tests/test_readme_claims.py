@@ -53,6 +53,19 @@ class ReadmeClaims(unittest.TestCase):
             f"README states {sorted(stated)} tests but tests/ defines {self.count}: "
             "update every 'N tests' line in README.md with the change",
         )
+        stale: list[str] = []
+        for path in sorted(ROOT.rglob("*.md")):
+            if any(part in {".venv", ".git", "node_modules"} for part in path.parts):
+                continue
+            if path == README:
+                continue
+            for lineno, line in enumerate(path.read_text().splitlines(), 1):
+                for number in re.findall(r"(\d+)\s+(?:offline\s+)?tests", line):
+                    if int(number) != self.count:
+                        stale.append(
+                            f"{path.relative_to(ROOT)}:{lineno}: states {number}, suite has {self.count}"
+                        )
+        self.assertEqual(stale, [], "update these documents with the change: " + "; ".join(stale))
 
     def test_addendum_numbers_are_reachable(self):
         """Every finding number in the addendum has a probe marker that prints it."""
