@@ -20,9 +20,14 @@ expected/actual in [`docs/ADDENDUM-2026-12-11.md`](docs/ADDENDUM-2026-12-11.md).
 
 ```bash
 git clone https://github.com/simsue-labs/triage-minion && cd triage-minion
-python3 -m venv .venv && .venv/bin/pip install -e . && PYTHON=.venv/bin/python bash scripts/verify-offline.sh
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e . && bash scripts/verify-offline.sh
 # -> ALL OFFLINE CHECKS PASSED   (22 tests + six reproductions + the Cortensor Portal route proof)
 ```
+
+Activate the venv rather than calling `.venv/bin/python` directly: step 2 needs the
+`openminion` console script on `PATH`, and without it the script prints `SKIP` for that step
+(honest, but then the run is 4/5 rather than 5/5).
 
 Forty seconds of that, on video: https://simsue-labs.github.io/triage-minion/demo/video/triage-minion-60s.mp4
 
