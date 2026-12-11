@@ -26,6 +26,11 @@ python3 -m venv .venv && .venv/bin/pip install -e . && PYTHON=.venv/bin/python b
 
 Forty seconds of that, on video: https://simsue-labs.github.io/triage-minion/demo/video/triage-minion-60s.mp4
 
+That check was re-run on 2026-12-11 from a **clean clone** into a fresh venv
+(`python3 -m venv .venv && .venv/bin/pip install -e .`), with Python 3.12 and
+`openminion==0.1.25`: **5/5 steps passed** — 22 unit tests, 9 transport attempts in one turn,
+the five skills findings, the three tasks/schedule observations, and the Cortensor route proof.
+
 A small, repeatable **GitHub issue-triage agent** built on the
 [OpenMinion 0.1 Python SDK](https://github.com/openminion/openminion).
 
