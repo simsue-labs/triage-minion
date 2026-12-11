@@ -214,5 +214,20 @@ as a post. The write tool now records that it ran, and the caller reads that. Te
 A live run on the new code path: `runs/20261210T210856Z/` (openminion/openminion #1084, free-tier Groq
 model, 2 LLM calls, `github_calls: 2`, `totals` present). Passing the tools to the verdict turn did
 not change the live behaviour, because the SDK filters them out while `output_type` is set — the
-manifest is committed so that claim can be checked rather than assumed. A clean clone of `bc897d0e`
-reproduces all four offline checks (`ALL OFFLINE CHECKS PASSED`), including the Cortensor route.
+manifest is committed so that claim can be checked rather than assumed.
+
+## 2026-12-11, final state before judging
+
+Every numbered finding in `docs/ADDENDUM-2026-12-11.md` now has a script that prints it: the skills
+block (five findings) from `scripts/probe_skill_admission.py` and the tasks block (three
+observations under #16) from `scripts/probe_tasks_schedule.py`, which ends in `RESULT: PASS` while
+the behaviour still stands. `tests/test_readme_claims.py` counts the suite the way `unittest` does
+and fails when any "N tests" line in this README/repository disagrees — it caught a stale "18" on
+its first run — and checks that each finding has a probe.
+
+Tests: 22 → **24**. `bash scripts/verify-offline.sh` now runs **five** checks (unit, retry probe,
+skills probe, Cortensor route, tasks probe) and still ends in `ALL OFFLINE CHECKS PASSED`. Verified
+on 2026-12-11 from a clean clone into a fresh venv (`python3 -m venv .venv && . .venv/bin/activate
+&& pip install -e .`) with `openminion==0.1.25` on Python 3.12: **5/5 steps**. Activate the venv
+rather than calling `.venv/bin/python`, or step 2 prints `SKIP` for want of the `openminion`
+console script.
