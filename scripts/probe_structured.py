@@ -1,4 +1,8 @@
-"""Probe: how often does a one-shot structured turn come back as the task-entry clarify message?"""
+"""Probe: how often does a one-shot structured turn come back as the task-entry clarify message?
+
+Finding #17 in docs/ADDENDUM-2026-12-11.md is the measurement this script produces: which
+tool list the payload carries with and without output_type, and whether a tool call comes back.
+"""
 from __future__ import annotations
 
 import sys

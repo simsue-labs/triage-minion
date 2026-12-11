@@ -11,7 +11,7 @@ question to ask), a bounded duplicate-detective subagent, an approval gate befor
 posted, an idempotent state file so a schedule only triages what changed, and the cost of the run
 in the manifest.
 
-**Evidence** — 22 offline tests and CI green with no API key; a live run against
+**Evidence** — 24 offline tests and CI green with no API key; a live run against
 `openminion/openminion` checked in under `runs/`; and six numbered SDK defects (#11–#15 in the
 skills block, #16 in the tasks/schedule block) reproduced by two probes and written up with
 expected/actual in [`docs/ADDENDUM-2026-12-11.md`](docs/ADDENDUM-2026-12-11.md).
@@ -22,7 +22,7 @@ expected/actual in [`docs/ADDENDUM-2026-12-11.md`](docs/ADDENDUM-2026-12-11.md).
 git clone https://github.com/simsue-labs/triage-minion && cd triage-minion
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e . && bash scripts/verify-offline.sh
-# -> ALL OFFLINE CHECKS PASSED   (22 tests + six reproductions + the Cortensor Portal route proof)
+# -> ALL OFFLINE CHECKS PASSED   (24 tests + six reproductions + the Cortensor Portal route proof)
 ```
 
 Activate the venv rather than calling `.venv/bin/python` directly: step 2 needs the
@@ -37,7 +37,7 @@ Forty seconds of that, on video: https://simsue-labs.github.io/triage-minion/dem
 
 That check was re-run on 2026-12-11 from a **clean clone** into a fresh venv
 (`python3 -m venv .venv && .venv/bin/pip install -e .`), with Python 3.12 and
-`openminion==0.1.25`: **5/5 steps passed** — 22 unit tests, 9 transport attempts in one turn,
+`openminion==0.1.25`: **5/5 steps passed** — 24 unit tests, 9 transport attempts in one turn,
 the five skills findings, the three tasks/schedule observations, and the Cortensor route proof.
 
 A small, repeatable **GitHub issue-triage agent** built on the
@@ -51,7 +51,7 @@ and produces a Markdown triage report plus a JSON manifest with the cost of the
 run. A second run only triages what changed — the state file makes the workflow
 idempotent, so it can sit on a schedule.
 
-Built for **Cortensor Hackathon #5** (INC-016); CI runs the offline suite on every push (`22 tests`). See
+Built for **Cortensor Hackathon #5** (INC-016); CI runs the offline suite on every push (`24 tests`). See
 [`docs/BUILDING_BLOCKS_TESTED.md`](docs/BUILDING_BLOCKS_TESTED.md) and
 [`docs/WHAT_WE_LEARNED.md`](docs/WHAT_WE_LEARNED.md) for what the SDK did well
 and where it hurt.
@@ -79,7 +79,7 @@ order so you can jump to the part you care about.
 ```bash
 git clone https://github.com/simsue-labs/triage-minion && cd triage-minion
 pip install -e .
-python -m unittest discover -s tests     # 18 offline tests, no key, no network
+python -m unittest discover -s tests     # 24 offline tests, no key, no network
 ```
 
 With a model (free-tier Groq works):
@@ -208,7 +208,7 @@ escaping, the tool wiring of the verdict turn (`--no-tools` turns it off), and t
 result (it is reported from the tool that ran, not from the model's closing sentence).
 
 ```bash
-python -m unittest discover -s tests        # 22 tests, no network, no key
+python -m unittest discover -s tests        # 24 tests, no network, no key
 bash scripts/verify-offline.sh              # four offline checks; exit 0 = all good
 python scripts/prove_cortensor_route.py     # the Cortensor Portal route, against a local fake router
 openminion doctor --check-turn              # one real model turn through your provider
